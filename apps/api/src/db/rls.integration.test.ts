@@ -33,9 +33,12 @@ describe("Phase 1 live Supabase isolation and DB constraints", () => {
 
     const prisma = createPrismaClient(databaseUrl);
     try {
-      const rows = await prisma.$queryRaw<Array<{ statement_timeout: string }>>`
-        SHOW statement_timeout
+      const rows = await prisma.$queryRaw<
+        Array<{ current_user: string; statement_timeout: string }>
+      >`
+        SELECT current_user, current_setting('statement_timeout') AS statement_timeout
       `;
+      expect(rows[0]?.current_user).toBe("app_api");
       expect(rows[0]?.statement_timeout).toBe("5s");
 
       const profilesCount = await prisma.profile.count();
