@@ -7,8 +7,9 @@ loadDotenvIfPresent();
 
 describe("Phase 1 live Supabase isolation and DB constraints", () => {
   it("prevents publishable key from reading app schema tables via Data API", async () => {
-    const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    const supabaseUrl =
+      process.env.SUPABASE_URL?.trim() || process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+    const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
 
     if (!supabaseUrl || !publishableKey) {
       throw new Error("SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY are required.");
