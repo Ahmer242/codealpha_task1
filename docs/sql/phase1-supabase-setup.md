@@ -4,22 +4,17 @@ Run these SQL statements in your Supabase project's **SQL Editor** (once per env
 
 ---
 
-## 1. Run after `prisma migrate deploy` (or before, if setting up `app_api` early)
+## 1. Configure `app_api` login & 5 s statement timeout
 
 `prisma migrate deploy` (using `DIRECT_URL` as the database owner) creates the `app` schema, tables, `CHECK` constraints, `app_api` `NOLOGIN` role, table grants, and RLS policies.
 
-Then run the following in **Supabase SQL Editor** to allow `app_api` to log in and enforce the 5-second statement timeout required by `docs/BACKEND_SCHEMA.md`:
+If you have **already** run `prisma migrate deploy`, skip the first statement and run only the two `ALTER ROLE` statements below. If you are running this **before** `prisma migrate deploy`, run the whole block (including the single-line `DO $do$` statement):
 
 ```sql
-DO $$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_api') THEN
-    CREATE ROLE app_api NOLOGIN;
-  END IF;
-END $$;
+DO $do$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'app_api') THEN CREATE ROLE app_api NOLOGIN; END IF; END $do$;
 
--- Replace with a strong generated password and store the resulting connection string
--- in DATABASE_URL (Transaction pooler, port 6543).
+-- Replace with a strong generated password directly in the SQL Editor (do not save it in this file)
+-- and store the resulting connection string in DATABASE_URL (Transaction pooler, port 6543).
 ALTER ROLE app_api WITH LOGIN PASSWORD 'REPLACE_WITH_STRONG_PASSWORD';
 ALTER ROLE app_api SET statement_timeout = '5s';
 ```
