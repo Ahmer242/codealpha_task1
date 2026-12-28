@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
+import { assertWebBuildEnv } from "./src/lib/env";
+
+assertWebBuildEnv(process.env);
 
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
     agentFeedback: true,
   },
