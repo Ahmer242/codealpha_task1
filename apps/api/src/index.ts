@@ -1,7 +1,6 @@
-import "dotenv/config";
 import { pathToFileURL } from "node:url";
 import express from "express";
-import { parseApiEnv } from "./lib/env.js";
+import { loadDotenvIfPresent, parseApiEnv } from "./lib/env.js";
 
 export function createPlaceholderApp() {
   const app = express();
@@ -15,6 +14,7 @@ const isEntrypoint =
   typeof process.argv[1] === "string" && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isEntrypoint) {
+  loadDotenvIfPresent();
   const env = parseApiEnv(process.env);
   const app = createPlaceholderApp();
   app.listen(env.PORT, () => {

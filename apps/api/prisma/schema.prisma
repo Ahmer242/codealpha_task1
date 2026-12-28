@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["app"]
+}
+
+enum AccountStatus {
+  ACTIVE
+  DELETING
+
+  @@schema("app")
+}
+
+enum ReportTarget {
+  POST
+  COMMENT
+  USER
+
+  @@schema("app")
+}
+
+model Profile {
+  id              String        @id @db.Uuid // equals Supabase auth user id
+  username        String        @unique @db.VarChar(30) // stored lowercase
+  displayName     String        @db.VarChar(50)
+  bio             String        @default("") @db.VarChar(160)
+  avatarPath      String?
+  status          AccountStatus @default(ACTIVE)
+  ageConfirmedAt  DateTime      @db.Timestamptz(3)
+  termsAcceptedAt DateTime      @db.Timestamptz(3)
+  termsVersion    String        @db.VarChar(20)
+  followersCount  Int           @default(0)
+  followingCount  Int           @default(0)
+  postsCount      Int           @default(0)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
+
+  posts     Post[]
+  comments  Comment[]
+  likes     PostLike[]
+  following Follow[]   @relation("follower")
+  followers Follow[]   @relation("followee")
+  blocking  Block[]    @relation("blocker")
+  blockedBy Block[]    @relation("blocked")
+  reports   Report[]
+  uploads   Upload[]
+
+  @@schema("app")
+}
+
+model Post {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  authorId      String    @db.Uuid
+  content       String    @default("") @db.VarChar(500)
+  imagePath     String?
+  imageAlt      String?   @db.VarChar(200)
+  likesCount    Int       @default(0)
+  commentsCount Int       @default(0)
+  editedAt      DateTime? @db.Timestamptz(3)
+  deletedAt     DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+
+  author   Profile    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments Comment[]
+  likes    PostLike[]
+
+  @@index([authorId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
+  @@index([deletedAt])
+  @@schema("app")
+}
+
+model Comment {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  postId    String    @db.Uuid
+  authorId  String    @db.Uuid
+  content   String    @db.VarChar(300)
+  deletedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  post   Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author Profile @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt, id])
+  @@index([authorId])
+  @@schema("app")
+}
+
+model PostLike {
+  userId    String   @db.Uuid
+  postId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+  @@index([postId])
+  @@schema("app")
+}
+
+model Follow {
+  followerId String   @db.Uuid
+  followeeId String   @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  follower Profile @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followee Profile @relation("followee", fields: [followeeId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followeeId])
+  @@index([followeeId, createdAt])
+  @@schema("app")
+}
+
+model Block {
+  blockerId String   @db.Uuid
+  blockedId String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  blocker Profile @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked Profile @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@schema("app")
+}
+
+model Report {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  reporterId String       @db.Uuid
+  targetType ReportTarget
+  targetId   String       @db.Uuid
+  reason     String       @db.VarChar(500)
+  createdAt  DateTime     @default(now()) @db.Timestamptz(3)
+
+  reporter Profile @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, targetType, targetId])
+  @@schema("app")
+}
+
+model Upload {
+  path      String    @id // tmp/{userId}/{uuid}
+  userId    String    @db.Uuid
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user Profile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@schema("app")
+}
+
+model IdempotencyKey {
+  userId      String   @db.Uuid
+  key         String   @db.VarChar(100)
+  requestHash String
+  status      Int
+  response    Json
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([userId, key])
+  @@index([createdAt])
+  @@schema("app")
+}
+
+model AccountDeletion {
+  userId    String   @id @db.Uuid // no relation: must survive profile removal
+  step      String   @default("REQUESTED") // REQUESTED, FILES_REMOVED, DATA_REMOVED, DONE
+  attempts  Int      @default(0)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@schema("app")
+}

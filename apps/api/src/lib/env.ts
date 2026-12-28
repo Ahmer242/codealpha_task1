@@ -1,4 +1,19 @@
+import fs from "node:fs";
+import path from "node:path";
+import dotenv from "dotenv";
 import { z } from "zod";
+
+export function loadDotenvIfPresent(): void {
+  const cwdEnv = path.resolve(process.cwd(), ".env");
+  const rootEnv = path.resolve(import.meta.dirname, "../../../../.env");
+
+  if (fs.existsSync(cwdEnv)) {
+    dotenv.config({ path: cwdEnv });
+  }
+  if (fs.existsSync(rootEnv)) {
+    dotenv.config({ path: rootEnv });
+  }
+}
 
 const apiEnvSchema = z.strictObject({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
