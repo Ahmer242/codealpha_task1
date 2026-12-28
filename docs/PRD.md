@@ -20,7 +20,7 @@ Direct messages, stories, video, notifications, private accounts and follow requ
 | Creator (18–30, mostly on a phone) | Post quickly, see reactions, grow followers |
 | Reader | Follow interesting people, browse a clean feed, comment |
 | Maintainer (the developer) | Readable code, easy deploys, clear logs |
-Minimum age: 13, confirmed by a checkbox at sign-up.
+Minimum age: 13, confirmed by a checkbox at onboarding (along with terms acceptance).
 
 ## 4. Key features and acceptance criteria
 P0 = required for launch, P1 = required, built after P0.
@@ -28,15 +28,15 @@ P0 = required for launch, P1 = required, built after P0.
 | ID | Feature | Acceptance criteria | Priority |
 |---|---|---|---|
 | F1 | Sign up, verify email, sign in, sign out, reset password | Unverified users cannot create content. Auth errors do not reveal whether an email is registered. | P0 |
-| F2 | Onboarding | Unique username (`a-z 0-9 _`, 3–30, case-insensitive, reserved words blocked), display name 1–50. | P0 |
+| F2 | Onboarding | Unique username (`a-z 0-9 _`, 3–30, case-insensitive, reserved words blocked), display name 1–50, age 13+ and terms acceptance recorded with server timestamps. | P0 |
 | F3 | Profiles | View avatar, name, bio (≤160), counts and posts. Owner can edit. Email is never shown. | P0 |
-| F4 | Posts | Create (text 1–500 and/or one image), edit own text (marked "Edited"), delete own with confirmation. | P0 |
+| F4 | Posts | Create (text 1–500 and/or one image), edit own text and/or image alt text (not the image; marked "Edited"), delete own with confirmation. | P0 |
 | F5 | Comments | Add (1–300) and delete own. A post author can delete any comment on their post. Flat list, oldest first. | P0 |
 | F6 | Likes | Like and unlike posts. Repeated requests never double count. | P0 |
 | F7 | Follow | Follow and unfollow. Cannot follow yourself. Follower and following lists. | P0 |
 | F8 | Feeds | "Following" (own and followed posts) and "Explore" (all posts), newest first, cursor pagination. | P0 |
 | F9 | Search | Find people by username or display name prefix (min 2 characters). | P1 |
-| F10 | Block and report | Blocking removes follows both ways and hides each from the other. Report posts, comments or users. | P1 |
+| F10 | Block and report | Blocking removes follows both ways and hides each from the other. Report posts, comments or users (self-reports rejected; repeat reports return 200). | P1 |
 | F11 | Privacy controls | Download own data as JSON. Delete account permanently after re-authentication. | P1 |
 
 ## 5. Visibility rules

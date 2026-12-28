@@ -121,7 +121,7 @@ Routes: `/`, `/login`, `/signup`, `/forgot-password`, `/reset-password`, `/auth/
 └──────────────────────────┘
 ```
 ### Sign up / onboarding / settings
-Centered single column, max 400 px. Sign up: email, password (min 10, show/hide), age and terms checkbox. Onboarding: username with live availability, display name, avatar (skippable), bio. Settings: profile, appearance, blocked users, download data, sign out, delete account (separate danger area).
+Centered single column, max 400 px. Sign up: email, password (min 10, show/hide). Onboarding: username with live availability, display name, avatar (skippable; creates profile first, then uploads avatar and calls `PATCH /me`—if upload fails, keep profile and offer retry), bio, age (13+) and terms checkbox. Settings: profile, appearance, blocked users, download data, sign out, delete account (separate danger area with Turnstile-protected password re-authentication).
 
 "Who to follow" = up to 3 most-followed accounts you do not follow or block.
 

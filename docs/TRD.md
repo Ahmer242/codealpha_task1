@@ -6,7 +6,7 @@ Versions checked 28 December 2026. Commit the lockfile. Do not change a major ve
 
 | Area | Choice |
 |---|---|
-| Runtime | Node.js 24 LTS, pnpm workspaces |
+| Runtime | Node.js 24 LTS, pnpm workspaces (pinned via `packageManager`; dependency build scripts allowlisted only where needed) |
 | Language | TypeScript 5.9, `strict: true`, `noUncheckedIndexedAccess: true` |
 | Web | Next.js 16 (App Router), React 19, Tailwind CSS 4, TanStack Query 5, React Hook Form |
 | API | Express 5, Zod 4, Pino 10, Helmet, express-rate-limit 8, jose 6, sharp |
@@ -55,7 +55,7 @@ Layering: routes → controller (HTTP only) → service (rules, transactions) �
 | ID | Requirement | PRD |
 |---|---|---|
 | FR1 | API verifies JWT signature, `iss`, `aud=authenticated`, `exp` on every protected request | F1 |
-| FR2 | A user without a profile can only call onboarding and `GET /me` | F2 |
+| FR2 | A user without a profile can only call `GET /me`, `GET /usernames/:username/availability`, and `POST /me/onboarding` | F2 |
 | FR3 | Every mutation checks ownership in the service layer | F3–F7 |
 | FR4 | Like, follow and block are idempotent | F6, F7, F10 |
 | FR5 | Counters change in the same transaction as the row that causes them | F4–F7 |
@@ -71,14 +71,14 @@ Layering: routes → controller (HTTP only) → service (rules, transactions) �
 - Error: `{ "error": { "code": "VALIDATION_FAILED", "message": "...", "details": [], "requestId": "..." } }`.
 - `OpenAPI` document generated from the Zod schemas and checked in CI.
 - Supabase Auth email links land on `/auth/confirm` (token-hash verification). Redirect targets must be relative paths from an allow-list.
-- Production email needs custom SMTP configured in Supabase; the built-in sender is for testing only.
+- Production email needs custom SMTP configured in Supabase; the built-in sender is for testing only. Test email locally with the Supabase mail catcher when running local Supabase.
 
 ## 6. Error handling and resilience
 | Error | Status | Code |
 |---|---|---|
 | Invalid input | 400 | VALIDATION_FAILED |
 | Missing/invalid token | 401 | UNAUTHENTICATED |
-| Not allowed | 403 | FORBIDDEN |
+| Not allowed / deleting | 403 | FORBIDDEN / ACCOUNT_DELETING |
 | Absent, deleted or blocked | 404 | NOT_FOUND |
 | Duplicate username, idempotency mismatch | 409 | CONFLICT |
 | Body or file too large | 413 | PAYLOAD_TOO_LARGE |
@@ -90,7 +90,7 @@ Layering: routes → controller (HTTP only) → service (rules, transactions) �
 - Timeouts: request 15 s, database statement 5 s, external calls 5 s. Retry only idempotent operations, at most twice, with jittered backoff. Retry transaction conflicts (`P2034`) at most 3 times.
 - Graceful shutdown: on `SIGTERM` stop accepting, drain in-flight requests, disconnect Prisma.
 - Exit on `uncaughtException`/`unhandledRejection` after logging; the platform restarts the process.
-- Web: route-level `error.tsx`, `not-found.tsx`, `loading.tsx`; offline and 429 messages; one silent session refresh on 401, then redirect to sign-in.
+- Web: route-level `error.tsx`, `not-found.tsx`, `loading.tsx`; offline and 429 messages; one silent session refresh on 401, then redirect to sign-in; sign out automatically on `403 ACCOUNT_DELETING`.
 
 ## 7. Rollback strategy
 | Layer | Rule |
@@ -116,7 +116,7 @@ Layering: routes → controller (HTTP only) → service (rules, transactions) �
 - [ ] JSON body limit 32 KB. Zod schemas are `strict` (unknown fields rejected) to stop mass assignment.
 - [ ] No raw SQL built from strings; only Prisma or tagged `$queryRaw`.
 - [ ] Uploads: JPEG/PNG/WebP, ≤ 5 MB, ≤ 40 megapixels, type checked from content, re-encoded to WebP, EXIF removed. No SVG.
-- [ ] Rate limits (BACKEND_SCHEMA §6), plus Supabase Auth limits and CAPTCHA on sign-up and reset.
+- [ ] Rate limits (BACKEND_SCHEMA §6), plus Supabase Auth limits and Cloudflare Turnstile CAPTCHA enforced on sign-up, sign-in, password reset, and re-authentication before account deletion. Turnstile may be off locally and in CI, must use official test keys in staging, and is required in production (fail the web build if `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is missing).
 - [ ] Logs never contain tokens, passwords, emails or post bodies (Pino redaction).
 - [ ] Dependency audit, secret scanning, CodeQL (where the repository plan allows) and Dependabot enabled. Actions pinned to commit SHAs.
 
@@ -152,7 +152,7 @@ Measure with `EXPLAIN (ANALYZE)` on feed queries using 100k seeded posts before 
 Coverage gate: 80% lines on services; 100% of authorization rules have a negative test.
 
 ## 11. Infrastructure and deployment
-Environments: local (`supabase start`), staging, production. Staging and production use **separate** Supabase projects, keys and hosts.
+Environments: local (Supabase cloud dev project or optional `supabase start`), staging, production. Staging and production use **separate** Supabase projects, keys and hosts.
 
 Branching: feature branch → pull request → `main`. `main` is protected: review and green checks required.
 
@@ -169,12 +169,12 @@ Branching: feature branch → pull request → `main`. `main` is protected: revi
 8. `pnpm audit --audit-level=high`, secret scan, CodeQL
 
 ### CD (`.github/workflows/deploy.yml`, after CI passes on `main`)
-1. Deploy to **staging**: encrypted backup → `migrate deploy` → API (Render deploy hook for the tested SHA) → wait until `/health/ready` reports that SHA → web (`vercel pull`, `vercel build`, `vercel deploy --prebuilt`) → smoke tests.
+1. Deploy to **staging**: encrypted backup → `migrate deploy` → API (Render deploy hook for the tested SHA) → wait up to 10 minutes until `/health/ready` reports that SHA → web (`vercel pull`, `vercel build`, `vercel deploy --prebuilt`) → smoke tests.
 2. Manual approval (GitHub environment protection).
 3. Same steps for **production**.
 4. On smoke failure: redeploy previous API SHA, `vercel rollback`, alert. Do not auto-reverse migrations.
 
-Use `concurrency` so two deploys never overlap. Store secrets per GitHub environment. Encrypt database dumps before storing them; they contain personal data.
+Use `concurrency` so two deploys never overlap. Store secrets per GitHub environment. Encrypt database dumps before storing them; they contain personal data. Store backups as encrypted GitHub Actions artifacts (7-day retention) when the repository is private, or in a private storage bucket otherwise.
 
 ### Scheduled (`maintenance.yml`, daily)
 Reconcile counters, purge expired soft deletes and idempotency keys, remove orphan uploads, resume pending account deletions.
@@ -182,9 +182,9 @@ Reconcile counters, purge expired soft deletes and idempotency keys, remove orph
 ## 12. Environment variables
 | App | Name |
 |---|---|
-| API | `NODE_ENV`, `PORT`, `WEB_ORIGINS`, `DATABASE_URL` (transaction pooler, port 6543, role `app_api`), `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `LOG_LEVEL`, `GIT_SHA` |
+| API | `NODE_ENV`, `PORT`, `WEB_ORIGINS`, `DATABASE_URL` (transaction pooler, port 6543, role `app_api`), `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `LOG_LEVEL`, `RENDER_GIT_COMMIT` / `GIT_SHA` |
 | Migrations (CI only) | `DIRECT_URL` (session pooler or direct, port 5432, owner role) |
-| Web | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL` |
+| Web | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (required in production) |
 
 ## 13. Constraints and assumptions
 - Solo developer or very small team; low-cost hosting.

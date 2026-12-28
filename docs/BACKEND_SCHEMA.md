@@ -36,9 +36,12 @@ model Profile {
   username       String        @unique @db.VarChar(30) // stored lowercase
   displayName    String        @db.VarChar(50)
   bio            String        @default("") @db.VarChar(160)
-  avatarPath     String?
-  status         AccountStatus @default(ACTIVE)
-  followersCount Int           @default(0)
+  avatarPath      String?
+  status          AccountStatus @default(ACTIVE)
+  ageConfirmedAt  DateTime      @db.Timestamptz(3)
+  termsAcceptedAt DateTime      @db.Timestamptz(3)
+  termsVersion    String        @db.VarChar(20)
+  followersCount  Int           @default(0)
   followingCount Int           @default(0)
   postsCount     Int           @default(0)
   createdAt      DateTime      @default(now()) @db.Timestamptz(3)
@@ -216,6 +219,8 @@ END $$;
 ```
 Once per environment, outside git: `ALTER ROLE app_api WITH LOGIN PASSWORD '<from secret manager>';`
 
+Reserved usernames (defined in `packages/shared` and enforced by the API): `admin`, `api`, `app`, `auth`, `circle`, `deleted`, `explore`, `feed`, `forgot-password`, `health`, `help`, `home`, `login`, `logout`, `me`, `messages`, `mod`, `moderator`, `notifications`, `null`, `onboarding`, `p`, `post`, `posts`, `privacy`, `profile`, `reset-password`, `root`, `search`, `settings`, `signup`, `staff`, `support`, `sys`, `system`, `terms`, `u`, `undefined`, `user`, `usernames`, `users`, `www`.
+
 ## 3. Data model
 ```mermaid
 erDiagram
@@ -233,8 +238,8 @@ erDiagram
 1. Web signs in with Supabase Auth; `proxy.ts` refreshes the session cookie.
 2. Web sends `Authorization: Bearer <access token>` to the API.
 3. `authenticate` verifies with `jose` and the cached JWKS at `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`; checks issuer `${SUPABASE_URL}/auth/v1`, audience, expiry, algorithm.
-4. `requireProfile` loads the profile by `sub`; rejects `DELETING`.
-5. Services enforce ownership. The user id always comes from the token, **never** from the request body.
+4. `requireProfile` loads the profile by `sub` and checks `AccountDeletion`. If `status === DELETING` or an `AccountDeletion` row exists, reject with `403 ACCOUNT_DELETING` (the web app signs out). `POST /me/onboarding` must also check `AccountDeletion` so nobody can recreate a profile while the auth user is still being removed.
+5. Services enforce ownership. The user id always comes from the token, **never** from the request body. Do not rely on Supabase `user_metadata` for age or terms confirmation.
 
 | Action | Allowed |
 |---|---|
@@ -246,7 +251,7 @@ erDiagram
 | Comment, like | Anyone who can read the post |
 | Delete comment | Comment author or post author |
 | Follow | Not self, no block |
-| Export, delete account | Self; deletion requires a sign-in within the last 10 minutes (check `amr` timestamp) |
+| Export, delete account | Self; deletion requires a Turnstile-verified password re-authentication within the last 10 minutes (check `amr` timestamp) |
 
 Enforce email verification in Supabase (confirm email on) so unverified users get no session.
 
@@ -254,7 +259,7 @@ Enforce email verification in Supabase (confirm email on) so unverified users ge
 | Method and path | Purpose | Body / query | Success |
 |---|---|---|---|
 | GET `/me` | Own profile, or `null` before onboarding | | 200 |
-| POST `/me/onboarding` | Create profile | username, displayName, bio? | 201 |
+| POST `/me/onboarding` | Create profile | username, displayName, bio?, ageConfirmed, termsAccepted (stores `ageConfirmedAt`, `termsAcceptedAt`, `termsVersion` using server time) | 201 |
 | PATCH `/me` | Update | displayName?, bio?, avatarUploadPath? | 200 |
 | GET `/usernames/:username/availability` | Check username | | 200 |
 | GET `/users/:username` | Profile with `isFollowing`, `isSelf` | | 200 |
@@ -269,15 +274,15 @@ Enforce email verification in Supabase (confirm email on) so unverified users ge
 | GET `/feed` | Feed | scope=following\|explore, cursor, limit | 200 |
 | POST `/uploads` | Signed upload URL | contentType, size, purpose=post\|avatar | 201 |
 | POST `/posts` | Create | content?, uploadPath?, imageAlt? + `Idempotency-Key` | 201 |
-| GET, PATCH, DELETE `/posts/:id` | Read, edit text, delete | content | 200 / 204 |
+| GET, PATCH, DELETE `/posts/:id` | Read, edit text/alt, delete | content?, imageAlt? (`PATCH` cannot change image; `content` may be empty only if post has an image; either change sets `editedAt`) | 200 / 204 |
 | PUT, DELETE `/posts/:id/like` | Like, unlike | | 200 `{liked, likesCount}` |
 | GET, POST `/posts/:id/comments` | List, add | cursor / content + `Idempotency-Key` | 200 / 201 |
 | DELETE `/comments/:id` | Delete | | 204 |
-| POST `/reports` | Report | targetType, targetId, reason | 201 |
+| POST `/reports` | Report | targetType, targetId, reason (verifies target exists & visible → `404`; rejects self-report → `400`; repeat report → `200`) | 201 / 200 |
 | GET `/me/export` | JSON download | | 200 |
-| DELETE `/me` | Delete account | confirmUsername | 202 |
+| DELETE `/me` | Delete account | confirmUsername (repeated call while deleting still returns `202`) | 202 |
 
-Unversioned, no auth: GET `/health/live` (process up), GET `/health/ready` (database reachable; returns `gitSha`).
+Unversioned, no auth: GET `/health/live` (process up), GET `/health/ready` (database reachable; returns `gitSha` from `RENDER_GIT_COMMIT` if available, else `GIT_SHA`).
 
 ## 6. Rate limits (per user, or per IP before auth)
 | Group | Limit |
