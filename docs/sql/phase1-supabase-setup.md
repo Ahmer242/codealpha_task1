@@ -21,7 +21,7 @@ ALTER ROLE app_api SET statement_timeout = '5s';
 
 > **Note on `DATABASE_URL` vs `DIRECT_URL`:**
 > - `DIRECT_URL` (used by Prisma migrations only): Session pooler or Direct connection on port `5432` as the owner (`postgres` / `postgres.<project-ref>`).
-> - `DATABASE_URL` (used by the Express API): Transaction pooler on port `6543` as `app_api` (`app_api.<project-ref>` on Supavisor).
+> - `DATABASE_URL` (used by the Express API): Transaction pooler on port `6543` as `app_api` (`app_api.<project-ref>` on Supavisor). With `pg` v8 (`PrismaPg`), append `?uselibpqcompat=true&sslmode=require` (or configure `sslmode=verify-full` with Supabase's CA certificate from **Settings → Database → SSL Configuration**).
 
 ---
 
