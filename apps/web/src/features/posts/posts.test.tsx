@@ -63,44 +63,48 @@ describe("Phase 4 PostCard, CommentItem, and relative time", () => {
 
   it("renders CommentItem with delete control only when permitted", () => {
     const { rerender } = render(
-      <CommentItem
-        isLast={false}
-        onDelete={() => {}}
-        comment={{
-          id: "00000000-0000-4000-8000-000000000020",
-          postId: "00000000-0000-4000-8000-000000000010",
-          author: {
-            id: "00000000-0000-4000-8000-000000000002",
-            username: "ali",
-            displayName: "Ali",
-            avatarUrl: null,
-          },
-          content: "Great post",
-          canDelete: true,
-          createdAt: "2026-12-29T11:00:00.000Z",
-        }}
-      />,
+      <Wrapper>
+        <CommentItem
+          isLast={false}
+          onDelete={() => {}}
+          comment={{
+            id: "00000000-0000-4000-8000-000000000020",
+            postId: "00000000-0000-4000-8000-000000000010",
+            author: {
+              id: "00000000-0000-4000-8000-000000000002",
+              username: "ali",
+              displayName: "Ali",
+              avatarUrl: null,
+            },
+            content: "Great post",
+            canDelete: true,
+            createdAt: "2026-12-29T11:00:00.000Z",
+          }}
+        />
+      </Wrapper>,
     );
     expect(screen.getByLabelText("Delete comment")).toBeDefined();
 
     rerender(
-      <CommentItem
-        isLast
-        onDelete={() => {}}
-        comment={{
-          id: "00000000-0000-4000-8000-000000000020",
-          postId: "00000000-0000-4000-8000-000000000010",
-          author: {
-            id: "00000000-0000-4000-8000-000000000002",
-            username: "ali",
-            displayName: "Ali",
-            avatarUrl: null,
-          },
-          content: "Great post",
-          canDelete: false,
-          createdAt: "2026-12-29T11:00:00.000Z",
-        }}
-      />,
+      <Wrapper>
+        <CommentItem
+          isLast
+          onDelete={() => {}}
+          comment={{
+            id: "00000000-0000-4000-8000-000000000020",
+            postId: "00000000-0000-4000-8000-000000000010",
+            author: {
+              id: "00000000-0000-4000-8000-000000000002",
+              username: "ali",
+              displayName: "Ali",
+              avatarUrl: null,
+            },
+            content: "Great post",
+            canDelete: false,
+            createdAt: "2026-12-29T11:00:00.000Z",
+          }}
+        />
+      </Wrapper>,
     );
     expect(screen.queryByLabelText("Delete comment")).toBeNull();
   });

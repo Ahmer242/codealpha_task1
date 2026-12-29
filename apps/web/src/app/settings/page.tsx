@@ -20,8 +20,9 @@ import { Button } from "@/components/ui/button";
 import { TextArea, TextField } from "@/components/ui/field";
 import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useMeQuery } from "@/features/auth/use-me";
+import { AccountSafetySection } from "@/features/safety/account-safety-section";
+import { BlockedUsersSection } from "@/features/safety/blocked-users-section";
 import { ApiClientError, apiRequest, uploadFileToSignedUrl } from "@/lib/api-client";
-import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 
 const settingsProfileSchema = z.strictObject({
   displayName: z
@@ -255,24 +256,8 @@ export default function SettingsPage() {
             <ThemeToggle />
           </section>
 
-          <section aria-label="Session" className="flex flex-col gap-3 border-t border-border pt-6">
-            <h2 className="font-heading text-[22px] leading-7 font-semibold text-text">Account</h2>
-            <p className="text-[14px] leading-5 text-text-muted">
-              Blocked users, data export, and account deletion will be enabled in Phase 6.
-            </p>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                const supabase = getBrowserSupabaseClient();
-                void supabase.auth.signOut().then(() => {
-                  router.replace("/login");
-                  router.refresh();
-                });
-              }}
-            >
-              Sign out
-            </Button>
-          </section>
+          <BlockedUsersSection />
+          <AccountSafetySection profile={meQuery.data} />
         </div>
       ) : null}
     </AppShell>

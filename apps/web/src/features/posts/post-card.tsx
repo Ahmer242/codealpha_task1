@@ -11,6 +11,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ActionMenu, ActionMenuItem, ModalDialog } from "@/components/ui/dialog";
 import { TextArea, TextField } from "@/components/ui/field";
+import { ReportDialog } from "@/features/safety/report-dialog";
 import { ApiClientError, apiRequest } from "@/lib/api-client";
 import { formatRelativeTime } from "@/lib/format-time";
 import { LikeButton } from "./like-button";
@@ -36,6 +37,7 @@ export function PostCard({
   const isAuthor = viewerId === post.author.id;
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [editContent, setEditContent] = useState(post.content);
   const [editAlt, setEditAlt] = useState(post.imageAlt ?? "");
   const [saving, setSaving] = useState(false);
@@ -160,6 +162,27 @@ export function PostCard({
                   Delete post
                 </ActionMenuItem>
               </ActionMenu>
+            ) : viewerId ? (
+              <ActionMenu
+                trigger={
+                  <button
+                    type="button"
+                    aria-label="Post options"
+                    className="-mt-1.5 flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full text-text-muted hover:bg-bg hover:text-text"
+                  >
+                    <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                }
+              >
+                <ActionMenuItem
+                  danger
+                  onSelect={() => {
+                    setReportOpen(true);
+                  }}
+                >
+                  Report post
+                </ActionMenuItem>
+              </ActionMenu>
             ) : null}
           </div>
 
@@ -282,6 +305,14 @@ export function PostCard({
           </Button>
         </div>
       </ModalDialog>
+
+      <ReportDialog
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        targetType="POST"
+        targetId={post.id}
+        targetLabel={`@${post.author.username}'s post`}
+      />
     </article>
   );
 }

@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
 
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ProfileHeader } from "./profile-header";
+import { AppProviders } from "./providers";
 import { Avatar } from "./ui/avatar";
 import { TextField } from "./ui/field";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }),
+}));
 
 describe("Phase 3 UI components", () => {
   it("renders TextField with accessible label, error, and character counter", () => {
@@ -30,21 +35,23 @@ describe("Phase 3 UI components", () => {
     expect(screen.getByText("SK")).toBeDefined();
 
     render(
-      <ProfileHeader
-        profile={{
-          id: "00000000-0000-4000-8000-000000000001",
-          username: "sara_khan",
-          displayName: "Sara Khan",
-          bio: "Hello",
-          avatarUrl: null,
-          followersCount: 12,
-          followingCount: 5,
-          postsCount: 3,
-          createdAt: "2026-12-28T00:00:00.000Z",
-          isFollowing: false,
-          isSelf: true,
-        }}
-      />,
+      <AppProviders>
+        <ProfileHeader
+          profile={{
+            id: "00000000-0000-4000-8000-000000000001",
+            username: "sara_khan",
+            displayName: "Sara Khan",
+            bio: "Hello",
+            avatarUrl: null,
+            followersCount: 12,
+            followingCount: 5,
+            postsCount: 3,
+            createdAt: "2026-12-28T00:00:00.000Z",
+            isFollowing: false,
+            isSelf: true,
+          }}
+        />
+      </AppProviders>,
     );
     expect(screen.getByText("@sara_khan")).toBeDefined();
     expect(screen.getByText("Edit profile")).toBeDefined();

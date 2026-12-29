@@ -176,6 +176,7 @@ export default function PostDetailPage() {
                     key={comment.id}
                     comment={comment}
                     isLast={idx === comments.length - 1}
+                    viewerId={meQuery.data?.id}
                     deleting={deletingCommentId === comment.id}
                     onDelete={(id) => {
                       void handleDeleteComment(id);
