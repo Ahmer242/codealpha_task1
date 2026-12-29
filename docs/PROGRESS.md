@@ -10,8 +10,8 @@ Last updated: 2026-12-29
 | 2. API core | Complete | Express 5 app, Pino 10 redacted logging, Helmet/CORS/32 KB limit, `validateRequest`, 8 `express-rate-limit` tiers, `jose` JWKS + `AccountDeletion` checks, central error handler, `/health/*`, OpenAPI 3.1 + `openapi:check`, Supertest tests |
 | 3. Auth and profiles | Complete | Profile/onboarding/upload Zod schemas, `/v1/me`, `/v1/me/onboarding`, `/v1/usernames/:username/availability`, `/v1/users/:username`, `/v1/uploads` (`sharp` 256×256 WebP), Next.js 16 `proxy.ts`, `@supabase/ssr`, Turnstile auth routes, `/onboarding`, `/u/[username]`, `/settings`, `/terms`, `/privacy`, ADR 0004 |
 | 4. Posts, images, comments | Complete | Shared post/comment schemas, base64url cursors, `Idempotency-Key` tx handling, `POST/GET/PATCH/DELETE /v1/posts`, `GET /v1/users/:username/posts`, `GET/POST /v1/posts/:id/comments`, `DELETE /v1/comments/:id`, Radix Dialog/Menu, `PostComposer`, `PostCard`, thread-line `/p/[postId]`, ADR 0005 |
-| 5. Likes, follows, feeds, search | Not started | Waiting for user confirmation (`continue`) |
-| 6. Safety and privacy | Not started | — |
+| 5. Likes, follows, feeds, search | Complete | Shared social schemas, idempotent `likes` & deadlock-safe `follows`, `GET /v1/feed` (Following & Explore), `GET /v1/search/users`, `GET /v1/suggestions`, `GET /v1/users/:username/followers|following`, optimistic `LikeButton` & `FollowButton` with rollback, `/home`, `/explore`, `/search`, `/u/[username]/followers|following`, `WhoToFollow` sidebar, ADR 0006 |
+| 6. Safety and privacy | Not started | Waiting for user confirmation (`continue`) |
 | 7. Hardening | Not started | — |
 | 8. Delivery | Not started | — |
 
@@ -21,6 +21,7 @@ Last updated: 2026-12-29
 - Phase 2: Built Express 5 core middleware, Pino 10 redaction, 8 rate-limit tiers, `jose` JWKS auth + `AccountDeletion` checks, `/health/*`, and Zod 4 OpenAPI 3.1 generation + CI check. See [ADR 0003](adr/0003-express5-api-core-and-zod-openapi.md).
 - Phase 3: Built `media` + `profiles` API modules, Next.js 16 `proxy.ts`, `@supabase/ssr` auth flows, `UIUX.md` theme tokens/fonts/AppShell, two-step onboarding with avatar retry, `/u/[username]`, `/settings`, `/terms`, and `/privacy`. See [ADR 0004](adr/0004-phase3-auth-onboarding-and-avatar-processing.md).
 - Phase 4: Implemented posts (1080 px WebP images, `Idempotency-Key`, edit text/alt, soft-delete), oldest-first comments with post-author moderation, Radix Dialog/Menu, dynamic `PostComposer`, `PostCard`, and thread-line `/p/[postId]`. See [ADR 0005](adr/0005-phase4-posts-idempotency-and-thread-line.md).
+- Phase 5: Implemented idempotent likes and deadlock-safe follows, single-query Following/Explore feeds, prefix user search, suggestions, optimistic `LikeButton`/`FollowButton` with TanStack Query rollback, `/explore`, `/search`, and follow lists. See [ADR 0006](adr/0006-phase5-likes-follows-feeds-and-optimistic-ui.md).
 
 ## Known Issues / Pending Manual Setup
 - CI workflow (`.github/workflows/ci.yml`) has not yet run on GitHub Actions.
