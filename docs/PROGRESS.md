@@ -8,9 +8,9 @@ Last updated: 2026-12-29
 | 0. Foundation | Complete | pnpm 12.18.0 workspace, strict TS 5.9, ESLint, Prettier, Zod env validation, `.env.example`, CI workflow, ADR 0001 |
 | 1. Data | Complete | Prisma 7.10.1 schema, `0001_init` baselined & `migrate deploy` passing, `uploads-tmp` & `media` buckets verified, `db:seed` idempotent, all 3 live `test:integration` checks passing |
 | 2. API core | Complete | Express 5 app, Pino 10 redacted logging, Helmet/CORS/32 KB limit, `validateRequest`, 8 `express-rate-limit` tiers, `jose` JWKS + `AccountDeletion` checks, central error handler, `/health/*`, OpenAPI 3.1 + `openapi:check`, Supertest tests |
-| 3. Auth and profiles | Complete | Shared profile/upload Zod schemas, `/v1/me`, `/v1/me/onboarding`, `/v1/usernames/:username/availability`, `/v1/users/:username`, `/v1/uploads` (`sharp` 256×256 WebP + compensating delete), Next.js 16 `proxy.ts`, `@supabase/ssr`, Turnstile-ready auth routes, `/onboarding`, `/u/[username]`, `/settings`, `/terms`, `/privacy`, ADR 0004 |
-| 4. Posts, images, comments | Not started | Waiting for user confirmation (`continue`) |
-| 5. Likes, follows, feeds, search | Not started | — |
+| 3. Auth and profiles | Complete | Profile/onboarding/upload Zod schemas, `/v1/me`, `/v1/me/onboarding`, `/v1/usernames/:username/availability`, `/v1/users/:username`, `/v1/uploads` (`sharp` 256×256 WebP), Next.js 16 `proxy.ts`, `@supabase/ssr`, Turnstile auth routes, `/onboarding`, `/u/[username]`, `/settings`, `/terms`, `/privacy`, ADR 0004 |
+| 4. Posts, images, comments | Complete | Shared post/comment schemas, base64url cursors, `Idempotency-Key` tx handling, `POST/GET/PATCH/DELETE /v1/posts`, `GET /v1/users/:username/posts`, `GET/POST /v1/posts/:id/comments`, `DELETE /v1/comments/:id`, Radix Dialog/Menu, `PostComposer`, `PostCard`, thread-line `/p/[postId]`, ADR 0005 |
+| 5. Likes, follows, feeds, search | Not started | Waiting for user confirmation (`continue`) |
 | 6. Safety and privacy | Not started | — |
 | 7. Hardening | Not started | — |
 | 8. Delivery | Not started | — |
@@ -20,7 +20,8 @@ Last updated: 2026-12-29
 - Phase 1: Pinned Prisma `7.10.1`, baselined `0001_init` on Supabase Cloud, verified `test:integration` (3/3 passing). See [ADR 0002](adr/0002-prisma7-schema-rls-and-supabase-sql-runbook.md).
 - Phase 2: Built Express 5 core middleware, Pino 10 redaction, 8 rate-limit tiers, `jose` JWKS auth + `AccountDeletion` checks, `/health/*`, and Zod 4 OpenAPI 3.1 generation + CI check. See [ADR 0003](adr/0003-express5-api-core-and-zod-openapi.md).
 - Phase 3: Built `media` + `profiles` API modules, Next.js 16 `proxy.ts`, `@supabase/ssr` auth flows, `UIUX.md` theme tokens/fonts/AppShell, two-step onboarding with avatar retry, `/u/[username]`, `/settings`, `/terms`, and `/privacy`. See [ADR 0004](adr/0004-phase3-auth-onboarding-and-avatar-processing.md).
+- Phase 4: Implemented posts (1080 px WebP images, `Idempotency-Key`, edit text/alt, soft-delete), oldest-first comments with post-author moderation, Radix Dialog/Menu, dynamic `PostComposer`, `PostCard`, and thread-line `/p/[postId]`. See [ADR 0005](adr/0005-phase4-posts-idempotency-and-thread-line.md).
 
 ## Known Issues / Pending Manual Setup
 - CI workflow (`.github/workflows/ci.yml`) has not yet run on GitHub Actions.
-- End-to-end browser verification against live Supabase Auth emails and Storage signed URLs will be exercised interactively and in Phase 7 Playwright E2E.
+- End-to-end browser verification against live Supabase Auth/Storage will run in Phase 7 Playwright E2E.
