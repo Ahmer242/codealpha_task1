@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import type { OwnProfileDto } from "@circle/shared";
+import { WhoToFollow } from "@/features/follows/who-to-follow";
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 import { ThemeToggle } from "./theme-toggle";
 import { Avatar } from "./ui/avatar";
@@ -116,14 +117,7 @@ export function AppShell({ profile, children }: AppShellProps) {
 
         {/* Desktop right suggestions column (>=1200) */}
         <aside className="hidden xl:block xl:w-80 xl:shrink-0 xl:px-6 xl:py-6">
-          <div className="rounded-2xl border border-border bg-surface p-4">
-            <h2 className="font-heading text-[18px] leading-6 font-semibold text-text">
-              Who to follow
-            </h2>
-            <p className="mt-2 text-[14px] leading-5 text-text-muted">
-              Suggestions and search will appear here once posts and follows are enabled.
-            </p>
-          </div>
+          <WhoToFollow profile={profile} />
         </aside>
       </div>
 
@@ -135,7 +129,9 @@ export function AppShell({ profile, children }: AppShellProps) {
         <Link
           href="/home"
           aria-label="Home"
-          className="flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-text"
+          className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${
+            pathname === "/home" ? "text-primary" : "text-text-muted"
+          }`}
         >
           <Home className="h-5 w-5" aria-hidden="true" />
           <span>Home</span>
@@ -143,7 +139,9 @@ export function AppShell({ profile, children }: AppShellProps) {
         <Link
           href="/explore"
           aria-label="Explore"
-          className="flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-text-muted"
+          className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${
+            pathname === "/explore" ? "text-primary" : "text-text-muted"
+          }`}
         >
           <Compass className="h-5 w-5" aria-hidden="true" />
           <span>Explore</span>
@@ -159,7 +157,9 @@ export function AppShell({ profile, children }: AppShellProps) {
         <Link
           href="/search"
           aria-label="Search"
-          className="flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-text-muted"
+          className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${
+            pathname === "/search" ? "text-primary" : "text-text-muted"
+          }`}
         >
           <Search className="h-5 w-5" aria-hidden="true" />
           <span>Search</span>
@@ -167,7 +167,9 @@ export function AppShell({ profile, children }: AppShellProps) {
         <Link
           href={profileHref}
           aria-label="Me"
-          className="flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-text-muted"
+          className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${
+            pathname.startsWith("/u/") ? "text-primary" : "text-text-muted"
+          }`}
         >
           <User className="h-5 w-5" aria-hidden="true" />
           <span>Me</span>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { PublicProfileDto } from "@circle/shared";
+import { FollowButton } from "@/features/follows/follow-button";
 import { Avatar } from "./ui/avatar";
 
 export function ProfileHeader({ profile }: { profile: PublicProfileDto }) {
@@ -16,9 +17,11 @@ export function ProfileHeader({ profile }: { profile: PublicProfileDto }) {
               Edit profile
             </Link>
           ) : (
-            <span className="inline-flex min-h-11 items-center rounded-full border border-border px-4 py-2 text-[15px] leading-5 font-semibold text-text-muted">
-              {profile.isFollowing ? "Following" : "Follow (Phase 5)"}
-            </span>
+            <FollowButton
+              userId={profile.id}
+              username={profile.username}
+              isFollowing={profile.isFollowing}
+            />
           )}
         </div>
       </div>

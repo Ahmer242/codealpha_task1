@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Heart, MessageCircle, MoreHorizontal } from "lucide-react";
+import { MessageCircle, MoreHorizontal } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -13,6 +13,7 @@ import { ActionMenu, ActionMenuItem, ModalDialog } from "@/components/ui/dialog"
 import { TextArea, TextField } from "@/components/ui/field";
 import { ApiClientError, apiRequest } from "@/lib/api-client";
 import { formatRelativeTime } from "@/lib/format-time";
+import { LikeButton } from "./like-button";
 
 export interface PostCardProps {
   post: PostDto;
@@ -182,13 +183,18 @@ export function PostCard({
           ) : null}
 
           <div className="mt-3 flex items-center gap-6 text-[14px] leading-5 text-text-muted">
-            <span
-              aria-label={`${String(post.likesCount)} likes`}
-              className="inline-flex min-h-11 items-center gap-1.5"
-            >
-              <Heart className="h-5 w-5" aria-hidden="true" />
-              <span>{post.likesCount}</span>
-            </span>
+            <LikeButton
+              postId={post.id}
+              liked={post.viewerLiked}
+              likesCount={post.likesCount}
+              onSynced={(result) => {
+                onUpdated?.({
+                  ...post,
+                  viewerLiked: result.liked,
+                  likesCount: result.likesCount,
+                });
+              }}
+            />
             <Link
               href={`/p/${post.id}`}
               aria-label={`${String(post.commentsCount)} comments`}

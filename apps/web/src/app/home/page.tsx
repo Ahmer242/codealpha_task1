@@ -1,14 +1,16 @@
 "use client";
 
+import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { PostDto } from "@circle/shared";
 import { AppShell } from "@/components/app-shell";
-import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
+import { ErrorState, Skeleton } from "@/components/ui/states";
 import { useMeQuery } from "@/features/auth/use-me";
-import { PostCard } from "@/features/posts/post-card";
+import { FeedTabs } from "@/features/feed/feed-tabs";
+import { FeedView } from "@/features/feed/feed-view";
+import type { PaginatedResult } from "@/lib/api-client";
 
 const PostComposer = dynamic(
   () => import("@/features/posts/composer").then((m) => m.PostComposer),
@@ -23,8 +25,8 @@ const PostComposer = dynamic(
 
 export default function HomePage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const meQuery = useMeQuery();
-  const [recentPosts, setRecentPosts] = useState<PostDto[]>([]);
 
   useEffect(() => {
     if (meQuery.data === null) {
@@ -32,11 +34,38 @@ export default function HomePage() {
     }
   }, [meQuery.data, router]);
 
+  function handlePublished(post: PostDto) {
+    queryClient.setQueryData<InfiniteData<PaginatedResult<PostDto>>>(
+      ["feed", "following"],
+      (old) => {
+        if (!old || old.pages.length === 0) {
+          return {
+            pages: [{ data: [post], nextCursor: null }],
+            pageParams: [null],
+          };
+        }
+        const first = old.pages[0];
+        if (!first) {
+          return {
+            pages: [{ data: [post], nextCursor: null }],
+            pageParams: [null],
+          };
+        }
+        return {
+          ...old,
+          pages: [{ ...first, data: [post, ...first.data] }, ...old.pages.slice(1)],
+        };
+      },
+    );
+    void queryClient.invalidateQueries({ queryKey: ["feed", "explore"] });
+  }
+
   return (
     <AppShell profile={meQuery.data ?? null}>
       <div className="border-b border-border px-4 py-4">
         <h1 className="font-heading text-[28px] leading-[34px] font-bold text-text">Home</h1>
       </div>
+      <FeedTabs active="following" />
 
       {meQuery.isLoading ? (
         <div className="flex flex-col gap-4 p-4">
@@ -54,42 +83,8 @@ export default function HomePage() {
         </div>
       ) : meQuery.data ? (
         <>
-          <PostComposer
-            profile={meQuery.data}
-            onPublished={(post) => {
-              setRecentPosts((prev) => [post, ...prev]);
-            }}
-          />
-          {recentPosts.length > 0 ? (
-            <div>
-              {recentPosts.map((post) => (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  viewerId={meQuery.data?.id}
-                  onUpdated={(updated) => {
-                    setRecentPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
-                  }}
-                  onDeleted={(id) => {
-                    setRecentPosts((prev) => prev.filter((p) => p.id !== id));
-                  }}
-                />
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              title="Your feed is empty. Find people to follow."
-              description="Following and Explore timelines arrive in Phase 5. You can publish posts above or view your profile."
-              action={
-                <Link
-                  href={`/u/${meQuery.data.username}`}
-                  className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 py-2.5 text-[15px] leading-5 font-semibold text-on-primary hover:opacity-90"
-                >
-                  View your profile
-                </Link>
-              }
-            />
-          )}
+          <PostComposer profile={meQuery.data} onPublished={handlePublished} />
+          <FeedView scope="following" viewerId={meQuery.data.id} />
         </>
       ) : null}
     </AppShell>
