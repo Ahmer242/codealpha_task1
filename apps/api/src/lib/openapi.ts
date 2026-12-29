@@ -8,6 +8,7 @@ import {
   cursorQuerySchema,
   healthLiveResponseSchema,
   healthReadyResponseSchema,
+  likeResultDtoSchema,
   onboardingInputSchema,
   ownProfileDtoSchema,
   paginatedResponseSchema,
@@ -18,6 +19,7 @@ import {
   updatePostInputSchema,
   updateProfileInputSchema,
   usernameAvailabilityDtoSchema,
+  userSummaryDtoSchema,
 } from "@circle/shared";
 
 function toSchema(schema: z.ZodType): Record<string, unknown> {
@@ -83,6 +85,9 @@ export function buildOpenApiDocument(): OpenApiDocument {
         PostListResponse: toSchema(paginatedResponseSchema(postDtoSchema)),
         CommentResponse: toSchema(singleResponseSchema(commentDtoSchema)),
         CommentListResponse: toSchema(paginatedResponseSchema(commentDtoSchema)),
+        LikeResultResponse: toSchema(singleResponseSchema(likeResultDtoSchema)),
+        UserSummaryListResponse: toSchema(paginatedResponseSchema(userSummaryDtoSchema)),
+        SuggestionsResponse: toSchema(singleResponseSchema(z.array(userSummaryDtoSchema))),
       },
     },
     paths: {
@@ -465,6 +470,183 @@ export function buildOpenApiDocument(): OpenApiDocument {
             "401": errorResponse("Unauthenticated"),
             "403": errorResponse("Forbidden"),
             "404": errorResponse("Comment not found"),
+          },
+        },
+      },
+      "/v1/posts/{id}/like": {
+        put: {
+          summary: "Like a post (idempotent)",
+          tags: ["Likes"],
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: {
+            "200": {
+              description: "Post liked",
+              content: {
+                "application/json": { schema: { $ref: "#/components/schemas/LikeResultResponse" } },
+              },
+            },
+            "401": errorResponse("Unauthenticated"),
+            "404": errorResponse("Post not found or blocked"),
+          },
+        },
+        delete: {
+          summary: "Unlike a post (idempotent)",
+          tags: ["Likes"],
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: {
+            "200": {
+              description: "Post unliked",
+              content: {
+                "application/json": { schema: { $ref: "#/components/schemas/LikeResultResponse" } },
+              },
+            },
+            "401": errorResponse("Unauthenticated"),
+            "404": errorResponse("Post not found or blocked"),
+          },
+        },
+      },
+      "/v1/users/{id}/follow": {
+        put: {
+          summary: "Follow a user (idempotent)",
+          tags: ["Follows"],
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: {
+            "204": { description: "Followed" },
+            "400": errorResponse("Cannot follow yourself"),
+            "401": errorResponse("Unauthenticated"),
+            "404": errorResponse("User not found or blocked"),
+          },
+        },
+        delete: {
+          summary: "Unfollow a user (idempotent)",
+          tags: ["Follows"],
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: {
+            "204": { description: "Unfollowed" },
+            "400": errorResponse("Cannot unfollow yourself"),
+            "401": errorResponse("Unauthenticated"),
+            "404": errorResponse("User not found or blocked"),
+          },
+        },
+      },
+      "/v1/users/{username}/followers": {
+        get: {
+          summary: "List user followers with cursor pagination",
+          tags: ["Follows"],
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "username", in: "path", required: true, schema: { type: "string" } },
+            { name: "cursor", in: "query", required: false, schema: { type: "string" } },
+            { name: "limit", in: "query", required: false, schema: { type: "integer" } },
+          ],
+          responses: {
+            "200": {
+              description: "Followers page",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/UserSummaryListResponse" },
+                },
+              },
+            },
+            "401": errorResponse("Unauthenticated"),
+            "404": errorResponse("User not found or blocked"),
+          },
+        },
+      },
+      "/v1/users/{username}/following": {
+        get: {
+          summary: "List accounts a user follows with cursor pagination",
+          tags: ["Follows"],
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "username", in: "path", required: true, schema: { type: "string" } },
+            { name: "cursor", in: "query", required: false, schema: { type: "string" } },
+            { name: "limit", in: "query", required: false, schema: { type: "integer" } },
+          ],
+          responses: {
+            "200": {
+              description: "Following page",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/UserSummaryListResponse" },
+                },
+              },
+            },
+            "401": errorResponse("Unauthenticated"),
+            "404": errorResponse("User not found or blocked"),
+          },
+        },
+      },
+      "/v1/suggestions": {
+        get: {
+          summary: "Get up to 3 Who to follow suggestions",
+          tags: ["Follows"],
+          security: [{ bearerAuth: [] }],
+          responses: {
+            "200": {
+              description: "Suggested profiles",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/SuggestionsResponse" },
+                },
+              },
+            },
+            "401": errorResponse("Unauthenticated"),
+          },
+        },
+      },
+      "/v1/feed": {
+        get: {
+          summary: "Get following or explore timeline feed",
+          tags: ["Feed"],
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              name: "scope",
+              in: "query",
+              required: false,
+              schema: { type: "string", enum: ["following", "explore"] },
+            },
+            { name: "cursor", in: "query", required: false, schema: { type: "string" } },
+            { name: "limit", in: "query", required: false, schema: { type: "integer" } },
+          ],
+          responses: {
+            "200": {
+              description: "Feed page",
+              content: {
+                "application/json": { schema: { $ref: "#/components/schemas/PostListResponse" } },
+              },
+            },
+            "400": errorResponse("Invalid feed query"),
+            "401": errorResponse("Unauthenticated"),
+          },
+        },
+      },
+      "/v1/search/users": {
+        get: {
+          summary: "Prefix search users by username or display name",
+          tags: ["Search"],
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "q", in: "query", required: true, schema: { type: "string" } },
+            { name: "cursor", in: "query", required: false, schema: { type: "string" } },
+            { name: "limit", in: "query", required: false, schema: { type: "integer" } },
+          ],
+          responses: {
+            "200": {
+              description: "Matching users page",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/UserSummaryListResponse" },
+                },
+              },
+            },
+            "400": errorResponse("Invalid search query"),
+            "401": errorResponse("Unauthenticated"),
           },
         },
       },

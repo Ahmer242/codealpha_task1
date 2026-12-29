@@ -19,10 +19,22 @@ import { createCommentController } from "./modules/comments/controller.js";
 import { createCommentRepository } from "./modules/comments/repository.js";
 import { registerCommentRoutes } from "./modules/comments/routes.js";
 import { createCommentService } from "./modules/comments/service.js";
+import { createFeedController } from "./modules/feed/controller.js";
+import { createFeedRepository } from "./modules/feed/repository.js";
+import { registerFeedRoutes } from "./modules/feed/routes.js";
+import { createFeedService } from "./modules/feed/service.js";
+import { createFollowController } from "./modules/follows/controller.js";
+import { createFollowRepository } from "./modules/follows/repository.js";
+import { registerFollowRoutes } from "./modules/follows/routes.js";
+import { createFollowService } from "./modules/follows/service.js";
 import { createHealthController } from "./modules/health/controller.js";
 import { createHealthRepository } from "./modules/health/repository.js";
 import { createHealthRouter } from "./modules/health/routes.js";
 import { createHealthService } from "./modules/health/service.js";
+import { createLikeController } from "./modules/likes/controller.js";
+import { createLikeRepository } from "./modules/likes/repository.js";
+import { registerLikeRoutes } from "./modules/likes/routes.js";
+import { createLikeService } from "./modules/likes/service.js";
 import { createMediaController } from "./modules/media/controller.js";
 import {
   createMediaRepository,
@@ -39,6 +51,10 @@ import { createProfileController } from "./modules/profiles/controller.js";
 import { createProfileRepository } from "./modules/profiles/repository.js";
 import { registerProfileRoutes } from "./modules/profiles/routes.js";
 import { createProfileService } from "./modules/profiles/service.js";
+import { createSearchController } from "./modules/search/controller.js";
+import { createSearchRepository } from "./modules/search/repository.js";
+import { registerSearchRoutes } from "./modules/search/routes.js";
+import { createSearchService } from "./modules/search/service.js";
 
 export interface AppDependencies {
   prisma: PrismaClient;
@@ -123,6 +139,22 @@ export function createApp(deps: AppDependencies): Express {
   const commentService = createCommentService(deps.prisma, commentRepository, deps.supabaseUrl);
   const commentController = createCommentController(commentService);
 
+  const likeRepository = createLikeRepository(deps.prisma);
+  const likeService = createLikeService(likeRepository);
+  const likeController = createLikeController(likeService);
+
+  const followRepository = createFollowRepository(deps.prisma);
+  const followService = createFollowService(followRepository, deps.supabaseUrl);
+  const followController = createFollowController(followService);
+
+  const feedRepository = createFeedRepository(deps.prisma);
+  const feedService = createFeedService(feedRepository, deps.supabaseUrl);
+  const feedController = createFeedController(feedService);
+
+  const searchRepository = createSearchRepository(deps.prisma);
+  const searchService = createSearchService(searchRepository, deps.supabaseUrl);
+  const searchController = createSearchController(searchService);
+
   const v1Router = Router();
   v1Router.get("/openapi.json", limiters.reads, (_req, res) => {
     res.status(200).json(openApiDoc);
@@ -151,6 +183,30 @@ export function createApp(deps: AppDependencies): Express {
   });
 
   registerCommentRoutes(v1Router, commentController, {
+    authenticate,
+    requireProfile,
+    limiters,
+  });
+
+  registerLikeRoutes(v1Router, likeController, {
+    authenticate,
+    requireProfile,
+    limiters,
+  });
+
+  registerFollowRoutes(v1Router, followController, {
+    authenticate,
+    requireProfile,
+    limiters,
+  });
+
+  registerFeedRoutes(v1Router, feedController, {
+    authenticate,
+    requireProfile,
+    limiters,
+  });
+
+  registerSearchRoutes(v1Router, searchController, {
     authenticate,
     requireProfile,
     limiters,
