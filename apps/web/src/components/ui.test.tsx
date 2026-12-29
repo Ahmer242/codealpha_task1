@@ -1,0 +1,52 @@
+// @vitest-environment jsdom
+
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { ProfileHeader } from "./profile-header";
+import { Avatar } from "./ui/avatar";
+import { TextField } from "./ui/field";
+
+describe("Phase 3 UI components", () => {
+  it("renders TextField with accessible label, error, and character counter", () => {
+    render(
+      <TextField
+        label="Username"
+        value="ab"
+        onChange={() => {}}
+        maxLength={30}
+        currentLength={2}
+        error="Too short"
+      />,
+    );
+
+    const input = screen.getByLabelText("Username");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByRole("alert").textContent).toBe("Too short");
+    expect(screen.getByText("2/30")).toBeDefined();
+  });
+
+  it("renders Avatar initials fallback and ProfileHeader without email", () => {
+    render(<Avatar src={null} name="Sara Khan" size={96} />);
+    expect(screen.getByText("SK")).toBeDefined();
+
+    render(
+      <ProfileHeader
+        profile={{
+          id: "00000000-0000-4000-8000-000000000001",
+          username: "sara_khan",
+          displayName: "Sara Khan",
+          bio: "Hello",
+          avatarUrl: null,
+          followersCount: 12,
+          followingCount: 5,
+          postsCount: 3,
+          createdAt: "2026-12-28T00:00:00.000Z",
+          isFollowing: false,
+          isSelf: true,
+        }}
+      />,
+    );
+    expect(screen.getByText("@sara_khan")).toBeDefined();
+    expect(screen.getByText("Edit profile")).toBeDefined();
+  });
+});
