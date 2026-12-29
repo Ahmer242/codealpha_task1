@@ -34,6 +34,8 @@ const apiEnvSchema = z.strictObject({
   SUPABASE_URL: z.url("SUPABASE_URL must be a valid URL"),
   SUPABASE_SECRET_KEY: z.string().min(1, "SUPABASE_SECRET_KEY is required"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(1),
+  REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(15_000),
   RENDER_GIT_COMMIT: z.string().optional(),
   GIT_SHA: z.string().optional(),
 });
@@ -51,6 +53,8 @@ export function parseApiEnv(raw: Record<string, string | undefined>): ApiEnv {
     SUPABASE_URL: raw.SUPABASE_URL,
     SUPABASE_SECRET_KEY: raw.SUPABASE_SECRET_KEY,
     LOG_LEVEL: raw.LOG_LEVEL,
+    TRUST_PROXY_HOPS: raw.TRUST_PROXY_HOPS,
+    REQUEST_TIMEOUT_MS: raw.REQUEST_TIMEOUT_MS,
     RENDER_GIT_COMMIT: raw.RENDER_GIT_COMMIT,
     GIT_SHA: raw.GIT_SHA,
   });
