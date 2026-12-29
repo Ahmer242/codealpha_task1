@@ -47,6 +47,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: OpenAPI drift check
+        run: pnpm --filter @circle/api openapi:check
+
       - name: Test
         run: pnpm test
 
