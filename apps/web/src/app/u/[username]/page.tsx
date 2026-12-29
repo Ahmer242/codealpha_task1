@@ -1,13 +1,15 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
-import type { PublicProfileDto } from "@circle/shared";
+import type { PostDto, PublicProfileDto } from "@circle/shared";
 import { AppShell } from "@/components/app-shell";
 import { ProfileHeader } from "@/components/profile-header";
+import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { useMeQuery } from "@/features/auth/use-me";
-import { ApiClientError, apiRequest } from "@/lib/api-client";
+import { PostCard } from "@/features/posts/post-card";
+import { ApiClientError, apiRequest, apiRequestPaginated } from "@/lib/api-client";
 
 export default function UserProfilePage() {
   const params = useParams<{ username: string }>();
@@ -20,6 +22,19 @@ export default function UserProfilePage() {
     enabled: Boolean(username),
     retry: (count, err) => !(err instanceof ApiClientError && err.status === 404) && count < 1,
   });
+
+  const postsQuery = useInfiniteQuery({
+    queryKey: ["user-posts", username],
+    queryFn: ({ pageParam }) => {
+      const qs = pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : "";
+      return apiRequestPaginated<PostDto>(`/users/${encodeURIComponent(username)}/posts${qs}`);
+    },
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    enabled: Boolean(profileQuery.data),
+  });
+
+  const posts = postsQuery.data?.pages.flatMap((page) => page.data) ?? [];
 
   return (
     <AppShell profile={meQuery.data ?? null}>
@@ -57,10 +72,42 @@ export default function UserProfilePage() {
       ) : profileQuery.data ? (
         <>
           <ProfileHeader profile={profileQuery.data} />
-          <EmptyState
-            title="No posts yet"
-            description="Posts from this account will appear here once Phase 4 is active."
-          />
+          {postsQuery.isLoading ? (
+            <div className="flex flex-col gap-4 p-4">
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+          ) : postsQuery.isError ? (
+            <div className="p-4">
+              <ErrorState
+                message="Couldn't load posts."
+                onRetry={() => {
+                  void postsQuery.refetch();
+                }}
+              />
+            </div>
+          ) : posts.length === 0 ? (
+            <EmptyState title="No posts yet" />
+          ) : (
+            <div>
+              {posts.map((post) => (
+                <PostCard key={post.id} post={post} viewerId={meQuery.data?.id} />
+              ))}
+              {postsQuery.hasNextPage ? (
+                <div className="flex justify-center py-4">
+                  <Button
+                    variant="secondary"
+                    loading={postsQuery.isFetchingNextPage}
+                    onClick={() => {
+                      void postsQuery.fetchNextPage();
+                    }}
+                  >
+                    Load more
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+          )}
         </>
       ) : null}
     </AppShell>

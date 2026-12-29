@@ -1,15 +1,30 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import type { PostDto } from "@circle/shared";
 import { AppShell } from "@/components/app-shell";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { useMeQuery } from "@/features/auth/use-me";
+import { PostCard } from "@/features/posts/post-card";
+
+const PostComposer = dynamic(
+  () => import("@/features/posts/composer").then((m) => m.PostComposer),
+  {
+    loading: () => (
+      <div className="border-b border-border p-4">
+        <Skeleton className="h-28 w-full" />
+      </div>
+    ),
+  },
+);
 
 export default function HomePage() {
   const router = useRouter();
   const meQuery = useMeQuery();
+  const [recentPosts, setRecentPosts] = useState<PostDto[]>([]);
 
   useEffect(() => {
     if (meQuery.data === null) {
@@ -25,7 +40,7 @@ export default function HomePage() {
 
       {meQuery.isLoading ? (
         <div className="flex flex-col gap-4 p-4">
-          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-28 w-full" />
           <Skeleton className="h-24 w-full" />
         </div>
       ) : meQuery.isError ? (
@@ -38,18 +53,44 @@ export default function HomePage() {
           />
         </div>
       ) : meQuery.data ? (
-        <EmptyState
-          title={`Welcome, ${meQuery.data.displayName}`}
-          description="Your profile is ready. Post composer and chronological feeds arrive in Phases 4 and 5."
-          action={
-            <Link
-              href={`/u/${meQuery.data.username}`}
-              className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 py-2.5 text-[15px] leading-5 font-semibold text-on-primary hover:opacity-90"
-            >
-              View your profile
-            </Link>
-          }
-        />
+        <>
+          <PostComposer
+            profile={meQuery.data}
+            onPublished={(post) => {
+              setRecentPosts((prev) => [post, ...prev]);
+            }}
+          />
+          {recentPosts.length > 0 ? (
+            <div>
+              {recentPosts.map((post) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  viewerId={meQuery.data?.id}
+                  onUpdated={(updated) => {
+                    setRecentPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+                  }}
+                  onDeleted={(id) => {
+                    setRecentPosts((prev) => prev.filter((p) => p.id !== id));
+                  }}
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              title="Your feed is empty. Find people to follow."
+              description="Following and Explore timelines arrive in Phase 5. You can publish posts above or view your profile."
+              action={
+                <Link
+                  href={`/u/${meQuery.data.username}`}
+                  className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 py-2.5 text-[15px] leading-5 font-semibold text-on-primary hover:opacity-90"
+                >
+                  View your profile
+                </Link>
+              }
+            />
+          )}
+        </>
       ) : null}
     </AppShell>
   );

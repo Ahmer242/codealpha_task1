@@ -29,16 +29,21 @@ export interface ApiRequestOptions {
   signal?: AbortSignal;
 }
 
-async function getAccessToken(): Promise<string | null> {
-  const supabase = getBrowserSupabaseClient();
-  const { data } = await supabase.auth.getSession();
-  return data.session?.access_token ?? null;
+export interface PaginatedResult<T> {
+  data: T[];
+  nextCursor: string | null;
 }
 
 let authRedirectHandler: ((path: string) => void) | null = null;
 
 export function setAuthRedirectHandler(handler: ((path: string) => void) | null): void {
   authRedirectHandler = handler;
+}
+
+async function getAccessToken(): Promise<string | null> {
+  const supabase = getBrowserSupabaseClient();
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
 }
 
 async function handleUnauthorizedOrDeleting(
@@ -65,7 +70,7 @@ async function handleUnauthorizedOrDeleting(
   return false;
 }
 
-export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+async function apiFetchEnvelope(path: string, options: ApiRequestOptions = {}): Promise<unknown> {
   const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
   if (!apiBase) {
     throw new ApiClientError(500, "INTERNAL", "NEXT_PUBLIC_API_URL is not configured");
@@ -109,7 +114,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   }
 
   if (response.status === 204) {
-    return undefined as T;
+    return undefined;
   }
 
   let payload: unknown = null;
@@ -142,7 +147,23 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     );
   }
 
-  return (payload as { data: T }).data;
+  return payload;
+}
+
+export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+  const envelope = await apiFetchEnvelope(path, options);
+  if (envelope === undefined) {
+    return undefined as T;
+  }
+  return (envelope as { data: T }).data;
+}
+
+export async function apiRequestPaginated<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<PaginatedResult<T>> {
+  const envelope = (await apiFetchEnvelope(path, options)) as PaginatedResult<T>;
+  return envelope;
 }
 
 export async function uploadFileToSignedUrl(signedUrl: string, file: File): Promise<void> {
