@@ -104,8 +104,20 @@ function createFakeStorage(store: Store): MediaStorage {
       store.mediaFiles.delete(mediaPath);
       return Promise.resolve();
     },
+    removePublicMediaBatch: (mediaPaths) => {
+      for (const p of mediaPaths) {
+        store.mediaFiles.delete(p);
+      }
+      return Promise.resolve();
+    },
     removeTmpObject: (uploadPath) => {
       store.tmpFiles.delete(uploadPath);
+      return Promise.resolve();
+    },
+    removeTmpObjectsBatch: (uploadPaths) => {
+      for (const p of uploadPaths) {
+        store.tmpFiles.delete(p);
+      }
       return Promise.resolve();
     },
   };

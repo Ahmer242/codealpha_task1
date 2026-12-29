@@ -6,7 +6,9 @@ export interface MediaStorage {
   downloadTmpObject: (uploadPath: string) => Promise<Buffer>;
   uploadPublicMedia: (mediaPath: string, buffer: Buffer, contentType: string) => Promise<void>;
   removePublicMedia: (mediaPath: string) => Promise<void>;
+  removePublicMediaBatch: (mediaPaths: string[]) => Promise<void>;
   removeTmpObject: (uploadPath: string) => Promise<void>;
+  removeTmpObjectsBatch: (uploadPaths: string[]) => Promise<void>;
 }
 
 export function createSupabaseMediaStorage(supabase: SupabaseAdminClient): MediaStorage {
@@ -41,8 +43,20 @@ export function createSupabaseMediaStorage(supabase: SupabaseAdminClient): Media
     async removePublicMedia(mediaPath: string) {
       await supabase.storage.from("media").remove([mediaPath]);
     },
+    async removePublicMediaBatch(mediaPaths: string[]) {
+      if (mediaPaths.length === 0) {
+        return;
+      }
+      await supabase.storage.from("media").remove(mediaPaths);
+    },
     async removeTmpObject(uploadPath: string) {
       await supabase.storage.from("uploads-tmp").remove([uploadPath]);
+    },
+    async removeTmpObjectsBatch(uploadPaths: string[]) {
+      if (uploadPaths.length === 0) {
+        return;
+      }
+      await supabase.storage.from("uploads-tmp").remove(uploadPaths);
     },
   };
 }

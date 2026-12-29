@@ -16,6 +16,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "openapi:generate": "tsx src/scripts/generate-openapi.ts",
     "openapi:check": "tsx src/scripts/generate-openapi.ts --check",
+    "maintenance": "tsx src/scripts/run-maintenance.ts",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\""
   },
   "dependencies": {

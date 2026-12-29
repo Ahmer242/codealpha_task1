@@ -1,11 +1,16 @@
 import { z } from "zod";
 import {
+  accountExportDtoSchema,
   apiErrorResponseSchema,
+  blockedUserDtoSchema,
   commentDtoSchema,
   createCommentInputSchema,
   createPostInputSchema,
+  createReportInputSchema,
   createUploadUrlInputSchema,
   cursorQuerySchema,
+  deleteAccountInputSchema,
+  deleteAccountResponseDtoSchema,
   healthLiveResponseSchema,
   healthReadyResponseSchema,
   likeResultDtoSchema,
@@ -14,6 +19,7 @@ import {
   paginatedResponseSchema,
   postDtoSchema,
   publicProfileDtoSchema,
+  reportDtoSchema,
   signedUploadDtoSchema,
   singleResponseSchema,
   updatePostInputSchema,
@@ -88,6 +94,12 @@ export function buildOpenApiDocument(): OpenApiDocument {
         LikeResultResponse: toSchema(singleResponseSchema(likeResultDtoSchema)),
         UserSummaryListResponse: toSchema(paginatedResponseSchema(userSummaryDtoSchema)),
         SuggestionsResponse: toSchema(singleResponseSchema(z.array(userSummaryDtoSchema))),
+        CreateReportInput: toSchema(createReportInputSchema),
+        ReportResponse: toSchema(singleResponseSchema(reportDtoSchema)),
+        BlockedUserListResponse: toSchema(paginatedResponseSchema(blockedUserDtoSchema)),
+        AccountExportResponse: toSchema(singleResponseSchema(accountExportDtoSchema)),
+        DeleteAccountInput: toSchema(deleteAccountInputSchema),
+        DeleteAccountResponse: toSchema(singleResponseSchema(deleteAccountResponseDtoSchema)),
       },
     },
     paths: {
@@ -182,6 +194,30 @@ export function buildOpenApiDocument(): OpenApiDocument {
             "400": errorResponse("Validation failed"),
             "401": errorResponse("Unauthenticated"),
             "403": errorResponse("Onboarding required or account deleting"),
+          },
+        },
+        delete: {
+          summary: "Permanently delete account after recent password re-authentication",
+          tags: ["Account"],
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": { schema: { $ref: "#/components/schemas/DeleteAccountInput" } },
+            },
+          },
+          responses: {
+            "202": {
+              description: "Account deletion accepted/in progress",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/DeleteAccountResponse" },
+                },
+              },
+            },
+            "400": errorResponse("Username confirmation mismatch"),
+            "401": errorResponse("Unauthenticated"),
+            "403": errorResponse("Recent password re-authentication required"),
           },
         },
       },
@@ -647,6 +683,102 @@ export function buildOpenApiDocument(): OpenApiDocument {
             },
             "400": errorResponse("Invalid search query"),
             "401": errorResponse("Unauthenticated"),
+          },
+        },
+      },
+      "/v1/users/{id}/block": {
+        put: {
+          summary: "Block a user and remove reciprocal follows",
+          tags: ["Moderation"],
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: {
+            "204": { description: "Blocked" },
+            "400": errorResponse("Cannot block yourself"),
+            "401": errorResponse("Unauthenticated"),
+            "404": errorResponse("User not found"),
+          },
+        },
+        delete: {
+          summary: "Unblock a user (idempotent)",
+          tags: ["Moderation"],
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: {
+            "204": { description: "Unblocked" },
+            "400": errorResponse("Cannot unblock yourself"),
+            "401": errorResponse("Unauthenticated"),
+          },
+        },
+      },
+      "/v1/me/blocks": {
+        get: {
+          summary: "List users blocked by the authenticated account",
+          tags: ["Moderation"],
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "cursor", in: "query", required: false, schema: { type: "string" } },
+            { name: "limit", in: "query", required: false, schema: { type: "integer" } },
+          ],
+          responses: {
+            "200": {
+              description: "Blocked users page",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/BlockedUserListResponse" },
+                },
+              },
+            },
+            "401": errorResponse("Unauthenticated"),
+          },
+        },
+      },
+      "/v1/reports": {
+        post: {
+          summary: "Report a visible post, comment, or user",
+          tags: ["Moderation"],
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": { schema: { $ref: "#/components/schemas/CreateReportInput" } },
+            },
+          },
+          responses: {
+            "201": {
+              description: "Report created",
+              content: {
+                "application/json": { schema: { $ref: "#/components/schemas/ReportResponse" } },
+              },
+            },
+            "200": {
+              description: "Report already submitted (repeat report)",
+              content: {
+                "application/json": { schema: { $ref: "#/components/schemas/ReportResponse" } },
+              },
+            },
+            "400": errorResponse("Validation failed or self-report rejected"),
+            "401": errorResponse("Unauthenticated"),
+            "404": errorResponse("Reported target not found or not visible"),
+          },
+        },
+      },
+      "/v1/me/export": {
+        get: {
+          summary: "Export authenticated user's Circle data as JSON",
+          tags: ["Account"],
+          security: [{ bearerAuth: [] }],
+          responses: {
+            "200": {
+              description: "JSON export payload",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/AccountExportResponse" },
+                },
+              },
+            },
+            "401": errorResponse("Unauthenticated"),
+            "403": errorResponse("Account deleting or onboarding required"),
           },
         },
       },

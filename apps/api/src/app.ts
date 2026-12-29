@@ -15,6 +15,11 @@ import { createRateLimiters, type RateLimiterSet } from "./middleware/rate-limit
 import { requestIdMiddleware } from "./middleware/request-id.js";
 import { createSecurityMiddleware } from "./middleware/security.js";
 import { createTimeoutMiddleware } from "./middleware/timeout.js";
+import { createSupabaseAuthAdmin, type AccountAuthAdmin } from "./modules/account/auth-admin.js";
+import { createAccountController } from "./modules/account/controller.js";
+import { createAccountRepository } from "./modules/account/repository.js";
+import { registerAccountRoutes } from "./modules/account/routes.js";
+import { createAccountService } from "./modules/account/service.js";
 import { createCommentController } from "./modules/comments/controller.js";
 import { createCommentRepository } from "./modules/comments/repository.js";
 import { registerCommentRoutes } from "./modules/comments/routes.js";
@@ -43,6 +48,10 @@ import {
 } from "./modules/media/repository.js";
 import { createMediaRouter } from "./modules/media/routes.js";
 import { createMediaService } from "./modules/media/service.js";
+import { createModerationController } from "./modules/moderation/controller.js";
+import { createModerationRepository } from "./modules/moderation/repository.js";
+import { registerModerationRoutes } from "./modules/moderation/routes.js";
+import { createModerationService } from "./modules/moderation/service.js";
 import { createPostController } from "./modules/posts/controller.js";
 import { createPostRepository } from "./modules/posts/repository.js";
 import { registerPostRoutes } from "./modules/posts/routes.js";
@@ -63,6 +72,7 @@ export interface AppDependencies {
   supabaseUrl: string;
   supabaseSecretKey?: string;
   mediaStorage?: MediaStorage;
+  authAdmin?: AccountAuthAdmin;
   gitSha: string;
   trustProxyHops: number;
   requestTimeoutMs: number;
@@ -83,7 +93,15 @@ function createNoopMediaStorage(): MediaStorage {
     downloadTmpObject: () => Promise.reject(new Error("Media storage not configured")),
     uploadPublicMedia: () => Promise.reject(new Error("Media storage not configured")),
     removePublicMedia: () => Promise.resolve(),
+    removePublicMediaBatch: () => Promise.resolve(),
     removeTmpObject: () => Promise.resolve(),
+    removeTmpObjectsBatch: () => Promise.resolve(),
+  };
+}
+
+function createNoopAuthAdmin(): AccountAuthAdmin {
+  return {
+    deleteUser: () => Promise.reject(new Error("Supabase admin auth client not configured")),
   };
 }
 
@@ -112,11 +130,17 @@ export function createApp(deps: AppDependencies): Express {
   const requireNotDeleting = createRequireNotDeletingMiddleware(deps.prisma);
   const requireProfile = createRequireProfileMiddleware(deps.prisma);
 
+  const supabaseAdmin = deps.supabaseSecretKey
+    ? createSupabaseAdmin(deps.supabaseUrl, deps.supabaseSecretKey)
+    : null;
+
   const storage =
     deps.mediaStorage ??
-    (deps.supabaseSecretKey
-      ? createSupabaseMediaStorage(createSupabaseAdmin(deps.supabaseUrl, deps.supabaseSecretKey))
-      : createNoopMediaStorage());
+    (supabaseAdmin ? createSupabaseMediaStorage(supabaseAdmin) : createNoopMediaStorage());
+
+  const authAdmin =
+    deps.authAdmin ??
+    (supabaseAdmin ? createSupabaseAuthAdmin(supabaseAdmin) : createNoopAuthAdmin());
 
   const mediaRepository = createMediaRepository(deps.prisma);
   const mediaService = createMediaService(mediaRepository, storage);
@@ -154,6 +178,19 @@ export function createApp(deps: AppDependencies): Express {
   const searchRepository = createSearchRepository(deps.prisma);
   const searchService = createSearchService(searchRepository, deps.supabaseUrl);
   const searchController = createSearchController(searchService);
+
+  const moderationRepository = createModerationRepository(deps.prisma);
+  const moderationService = createModerationService(moderationRepository, deps.supabaseUrl);
+  const moderationController = createModerationController(moderationService);
+
+  const accountRepository = createAccountRepository(deps.prisma);
+  const accountService = createAccountService(
+    accountRepository,
+    storage,
+    authAdmin,
+    deps.supabaseUrl,
+  );
+  const accountController = createAccountController(accountService);
 
   const v1Router = Router();
   v1Router.get("/openapi.json", limiters.reads, (_req, res) => {
@@ -207,6 +244,18 @@ export function createApp(deps: AppDependencies): Express {
   });
 
   registerSearchRoutes(v1Router, searchController, {
+    authenticate,
+    requireProfile,
+    limiters,
+  });
+
+  registerModerationRoutes(v1Router, moderationController, {
+    authenticate,
+    requireProfile,
+    limiters,
+  });
+
+  registerAccountRoutes(v1Router, accountController, {
     authenticate,
     requireProfile,
     limiters,
