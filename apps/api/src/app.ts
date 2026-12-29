@@ -15,6 +15,10 @@ import { createRateLimiters, type RateLimiterSet } from "./middleware/rate-limit
 import { requestIdMiddleware } from "./middleware/request-id.js";
 import { createSecurityMiddleware } from "./middleware/security.js";
 import { createTimeoutMiddleware } from "./middleware/timeout.js";
+import { createCommentController } from "./modules/comments/controller.js";
+import { createCommentRepository } from "./modules/comments/repository.js";
+import { registerCommentRoutes } from "./modules/comments/routes.js";
+import { createCommentService } from "./modules/comments/service.js";
 import { createHealthController } from "./modules/health/controller.js";
 import { createHealthRepository } from "./modules/health/repository.js";
 import { createHealthRouter } from "./modules/health/routes.js";
@@ -27,6 +31,10 @@ import {
 } from "./modules/media/repository.js";
 import { createMediaRouter } from "./modules/media/routes.js";
 import { createMediaService } from "./modules/media/service.js";
+import { createPostController } from "./modules/posts/controller.js";
+import { createPostRepository } from "./modules/posts/repository.js";
+import { registerPostRoutes } from "./modules/posts/routes.js";
+import { createPostService } from "./modules/posts/service.js";
 import { createProfileController } from "./modules/profiles/controller.js";
 import { createProfileRepository } from "./modules/profiles/repository.js";
 import { registerProfileRoutes } from "./modules/profiles/routes.js";
@@ -102,6 +110,19 @@ export function createApp(deps: AppDependencies): Express {
   const profileService = createProfileService(profileRepository, mediaService, deps.supabaseUrl);
   const profileController = createProfileController(profileService);
 
+  const postRepository = createPostRepository(deps.prisma);
+  const postService = createPostService(
+    deps.prisma,
+    postRepository,
+    mediaService,
+    deps.supabaseUrl,
+  );
+  const postController = createPostController(postService);
+
+  const commentRepository = createCommentRepository(deps.prisma);
+  const commentService = createCommentService(deps.prisma, commentRepository, deps.supabaseUrl);
+  const commentController = createCommentController(commentService);
+
   const v1Router = Router();
   v1Router.get("/openapi.json", limiters.reads, (_req, res) => {
     res.status(200).json(openApiDoc);
@@ -119,6 +140,18 @@ export function createApp(deps: AppDependencies): Express {
   registerProfileRoutes(v1Router, profileController, {
     authenticate,
     requireNotDeleting,
+    requireProfile,
+    limiters,
+  });
+
+  registerPostRoutes(v1Router, postController, {
+    authenticate,
+    requireProfile,
+    limiters,
+  });
+
+  registerCommentRoutes(v1Router, commentController, {
+    authenticate,
     requireProfile,
     limiters,
   });

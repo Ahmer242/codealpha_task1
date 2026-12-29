@@ -1,15 +1,21 @@
 import { z } from "zod";
 import {
   apiErrorResponseSchema,
+  commentDtoSchema,
+  createCommentInputSchema,
+  createPostInputSchema,
   createUploadUrlInputSchema,
   cursorQuerySchema,
   healthLiveResponseSchema,
   healthReadyResponseSchema,
   onboardingInputSchema,
   ownProfileDtoSchema,
+  paginatedResponseSchema,
+  postDtoSchema,
   publicProfileDtoSchema,
   signedUploadDtoSchema,
   singleResponseSchema,
+  updatePostInputSchema,
   updateProfileInputSchema,
   usernameAvailabilityDtoSchema,
 } from "@circle/shared";
@@ -66,10 +72,17 @@ export function buildOpenApiDocument(): OpenApiDocument {
         OnboardingInput: toSchema(onboardingInputSchema),
         UpdateProfileInput: toSchema(updateProfileInputSchema),
         CreateUploadUrlInput: toSchema(createUploadUrlInputSchema),
+        CreatePostInput: toSchema(createPostInputSchema),
+        UpdatePostInput: toSchema(updatePostInputSchema),
+        CreateCommentInput: toSchema(createCommentInputSchema),
         OwnProfileResponse: toSchema(singleResponseSchema(ownProfileDtoSchema.nullable())),
         PublicProfileResponse: toSchema(singleResponseSchema(publicProfileDtoSchema)),
         UsernameAvailabilityResponse: toSchema(singleResponseSchema(usernameAvailabilityDtoSchema)),
         SignedUploadResponse: toSchema(singleResponseSchema(signedUploadDtoSchema)),
+        PostResponse: toSchema(singleResponseSchema(postDtoSchema)),
+        PostListResponse: toSchema(paginatedResponseSchema(postDtoSchema)),
+        CommentResponse: toSchema(singleResponseSchema(commentDtoSchema)),
+        CommentListResponse: toSchema(paginatedResponseSchema(commentDtoSchema)),
       },
     },
     paths: {
@@ -202,12 +215,7 @@ export function buildOpenApiDocument(): OpenApiDocument {
           tags: ["Profiles"],
           security: [{ bearerAuth: [] }],
           parameters: [
-            {
-              name: "username",
-              in: "path",
-              required: true,
-              schema: { type: "string" },
-            },
+            { name: "username", in: "path", required: true, schema: { type: "string" } },
           ],
           responses: {
             "200": {
@@ -229,12 +237,7 @@ export function buildOpenApiDocument(): OpenApiDocument {
           tags: ["Profiles"],
           security: [{ bearerAuth: [] }],
           parameters: [
-            {
-              name: "username",
-              in: "path",
-              required: true,
-              schema: { type: "string" },
-            },
+            { name: "username", in: "path", required: true, schema: { type: "string" } },
           ],
           responses: {
             "200": {
@@ -248,6 +251,31 @@ export function buildOpenApiDocument(): OpenApiDocument {
             "401": errorResponse("Unauthenticated"),
             "403": errorResponse("Onboarding required"),
             "404": errorResponse("Profile not found or blocked"),
+          },
+        },
+      },
+      "/v1/users/{username}/posts": {
+        get: {
+          summary: "List user's posts with cursor pagination",
+          tags: ["Posts"],
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "username", in: "path", required: true, schema: { type: "string" } },
+            { name: "cursor", in: "query", required: false, schema: { type: "string" } },
+            { name: "limit", in: "query", required: false, schema: { type: "integer" } },
+          ],
+          responses: {
+            "200": {
+              description: "User posts page",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/PostListResponse" },
+                },
+              },
+            },
+            "401": errorResponse("Unauthenticated"),
+            "403": errorResponse("Onboarding required"),
+            "404": errorResponse("User not found or blocked"),
           },
         },
       },
@@ -276,6 +304,167 @@ export function buildOpenApiDocument(): OpenApiDocument {
             "400": errorResponse("Validation failed"),
             "401": errorResponse("Unauthenticated"),
             "403": errorResponse("Onboarding required"),
+          },
+        },
+      },
+      "/v1/posts": {
+        post: {
+          summary: "Create a post",
+          tags: ["Posts"],
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "Idempotency-Key", in: "header", required: false, schema: { type: "string" } },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/CreatePostInput" },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description: "Created post",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/PostResponse" },
+                },
+              },
+            },
+            "400": errorResponse("Validation failed"),
+            "401": errorResponse("Unauthenticated"),
+            "403": errorResponse("Onboarding required"),
+            "409": errorResponse("Idempotency mismatch"),
+          },
+        },
+      },
+      "/v1/posts/{id}": {
+        get: {
+          summary: "Get a post",
+          tags: ["Posts"],
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: {
+            "200": {
+              description: "Post",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/PostResponse" },
+                },
+              },
+            },
+            "401": errorResponse("Unauthenticated"),
+            "404": errorResponse("Post not found or blocked"),
+          },
+        },
+        patch: {
+          summary: "Edit post content or image alt text",
+          tags: ["Posts"],
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/UpdatePostInput" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Updated post",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/PostResponse" },
+                },
+              },
+            },
+            "400": errorResponse("Validation failed"),
+            "401": errorResponse("Unauthenticated"),
+            "403": errorResponse("Forbidden"),
+            "404": errorResponse("Post not found"),
+          },
+        },
+        delete: {
+          summary: "Soft-delete own post",
+          tags: ["Posts"],
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: {
+            "204": { description: "Deleted" },
+            "401": errorResponse("Unauthenticated"),
+            "403": errorResponse("Forbidden"),
+            "404": errorResponse("Post not found"),
+          },
+        },
+      },
+      "/v1/posts/{id}/comments": {
+        get: {
+          summary: "List comments on a post (oldest first)",
+          tags: ["Comments"],
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+            { name: "cursor", in: "query", required: false, schema: { type: "string" } },
+            { name: "limit", in: "query", required: false, schema: { type: "integer" } },
+          ],
+          responses: {
+            "200": {
+              description: "Comments page",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/CommentListResponse" },
+                },
+              },
+            },
+            "401": errorResponse("Unauthenticated"),
+            "404": errorResponse("Post not found or blocked"),
+          },
+        },
+        post: {
+          summary: "Add a comment to a post",
+          tags: ["Comments"],
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string" } },
+            { name: "Idempotency-Key", in: "header", required: false, schema: { type: "string" } },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/CreateCommentInput" },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description: "Created comment",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/CommentResponse" },
+                },
+              },
+            },
+            "400": errorResponse("Validation failed"),
+            "401": errorResponse("Unauthenticated"),
+            "404": errorResponse("Post not found or blocked"),
+            "409": errorResponse("Idempotency mismatch"),
+          },
+        },
+      },
+      "/v1/comments/{id}": {
+        delete: {
+          summary: "Soft-delete a comment (author or post author)",
+          tags: ["Comments"],
+          security: [{ bearerAuth: [] }],
+          parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }],
+          responses: {
+            "204": { description: "Deleted" },
+            "401": errorResponse("Unauthenticated"),
+            "403": errorResponse("Forbidden"),
+            "404": errorResponse("Comment not found"),
           },
         },
       },
