@@ -4,6 +4,7 @@ import type { Logger } from "pino";
 import type { PrismaClient } from "./generated/prisma/client.js";
 import { createHttpLogger } from "./lib/logger.js";
 import { buildOpenApiDocument } from "./lib/openapi.js";
+import { createSupabaseAdmin } from "./lib/supabase.js";
 import {
   createAuthenticateMiddleware,
   createRequireNotDeletingMiddleware,
@@ -18,12 +19,26 @@ import { createHealthController } from "./modules/health/controller.js";
 import { createHealthRepository } from "./modules/health/repository.js";
 import { createHealthRouter } from "./modules/health/routes.js";
 import { createHealthService } from "./modules/health/service.js";
+import { createMediaController } from "./modules/media/controller.js";
+import {
+  createMediaRepository,
+  createSupabaseMediaStorage,
+  type MediaStorage,
+} from "./modules/media/repository.js";
+import { createMediaRouter } from "./modules/media/routes.js";
+import { createMediaService } from "./modules/media/service.js";
+import { createProfileController } from "./modules/profiles/controller.js";
+import { createProfileRepository } from "./modules/profiles/repository.js";
+import { registerProfileRoutes } from "./modules/profiles/routes.js";
+import { createProfileService } from "./modules/profiles/service.js";
 
 export interface AppDependencies {
   prisma: PrismaClient;
   logger: Logger;
   webOrigins: string[];
   supabaseUrl: string;
+  supabaseSecretKey?: string;
+  mediaStorage?: MediaStorage;
   gitSha: string;
   trustProxyHops: number;
   requestTimeoutMs: number;
@@ -36,6 +51,16 @@ export interface AppDependencies {
     requireProfile: RequestHandler;
     limiters: RateLimiterSet;
   }) => void;
+}
+
+function createNoopMediaStorage(): MediaStorage {
+  return {
+    createSignedUploadUrl: () => Promise.reject(new Error("Media storage not configured")),
+    downloadTmpObject: () => Promise.reject(new Error("Media storage not configured")),
+    uploadPublicMedia: () => Promise.reject(new Error("Media storage not configured")),
+    removePublicMedia: () => Promise.resolve(),
+    removeTmpObject: () => Promise.resolve(),
+  };
 }
 
 export function createApp(deps: AppDependencies): Express {
@@ -63,9 +88,39 @@ export function createApp(deps: AppDependencies): Express {
   const requireNotDeleting = createRequireNotDeletingMiddleware(deps.prisma);
   const requireProfile = createRequireProfileMiddleware(deps.prisma);
 
+  const storage =
+    deps.mediaStorage ??
+    (deps.supabaseSecretKey
+      ? createSupabaseMediaStorage(createSupabaseAdmin(deps.supabaseUrl, deps.supabaseSecretKey))
+      : createNoopMediaStorage());
+
+  const mediaRepository = createMediaRepository(deps.prisma);
+  const mediaService = createMediaService(mediaRepository, storage);
+  const mediaController = createMediaController(mediaService);
+
+  const profileRepository = createProfileRepository(deps.prisma);
+  const profileService = createProfileService(profileRepository, mediaService, deps.supabaseUrl);
+  const profileController = createProfileController(profileService);
+
   const v1Router = Router();
   v1Router.get("/openapi.json", limiters.reads, (_req, res) => {
     res.status(200).json(openApiDoc);
+  });
+
+  v1Router.use(
+    "/uploads",
+    createMediaRouter(mediaController, {
+      authenticate,
+      requireProfile,
+      uploadLimiter: limiters.uploads,
+    }),
+  );
+
+  registerProfileRoutes(v1Router, profileController, {
+    authenticate,
+    requireNotDeleting,
+    requireProfile,
+    limiters,
   });
 
   if (deps.mountV1Routes) {

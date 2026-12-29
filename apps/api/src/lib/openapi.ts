@@ -1,9 +1,17 @@
 import { z } from "zod";
 import {
   apiErrorResponseSchema,
+  createUploadUrlInputSchema,
   cursorQuerySchema,
   healthLiveResponseSchema,
   healthReadyResponseSchema,
+  onboardingInputSchema,
+  ownProfileDtoSchema,
+  publicProfileDtoSchema,
+  signedUploadDtoSchema,
+  singleResponseSchema,
+  updateProfileInputSchema,
+  usernameAvailabilityDtoSchema,
 } from "@circle/shared";
 
 function toSchema(schema: z.ZodType): Record<string, unknown> {
@@ -27,6 +35,12 @@ export interface OpenApiDocument {
   paths: Record<string, unknown>;
 }
 
+const errorRef = { $ref: "#/components/schemas/ErrorResponse" };
+const errorResponse = (description: string) => ({
+  description,
+  content: { "application/json": { schema: errorRef } },
+});
+
 export function buildOpenApiDocument(): OpenApiDocument {
   return {
     openapi: "3.1.0",
@@ -49,6 +63,13 @@ export function buildOpenApiDocument(): OpenApiDocument {
         HealthLiveResponse: toSchema(healthLiveResponseSchema),
         HealthReadyResponse: toSchema(healthReadyResponseSchema),
         CursorQuery: toSchema(cursorQuerySchema),
+        OnboardingInput: toSchema(onboardingInputSchema),
+        UpdateProfileInput: toSchema(updateProfileInputSchema),
+        CreateUploadUrlInput: toSchema(createUploadUrlInputSchema),
+        OwnProfileResponse: toSchema(singleResponseSchema(ownProfileDtoSchema.nullable())),
+        PublicProfileResponse: toSchema(singleResponseSchema(publicProfileDtoSchema)),
+        UsernameAvailabilityResponse: toSchema(singleResponseSchema(usernameAvailabilityDtoSchema)),
+        SignedUploadResponse: toSchema(singleResponseSchema(signedUploadDtoSchema)),
       },
     },
     paths: {
@@ -81,14 +102,7 @@ export function buildOpenApiDocument(): OpenApiDocument {
                 },
               },
             },
-            "503": {
-              description: "Database unavailable",
-              content: {
-                "application/json": {
-                  schema: { $ref: "#/components/schemas/ErrorResponse" },
-                },
-              },
-            },
+            "503": errorResponse("Database unavailable"),
           },
         },
       },
@@ -105,6 +119,163 @@ export function buildOpenApiDocument(): OpenApiDocument {
                 },
               },
             },
+          },
+        },
+      },
+      "/v1/me": {
+        get: {
+          summary: "Get own profile or null before onboarding",
+          tags: ["Profiles"],
+          security: [{ bearerAuth: [] }],
+          responses: {
+            "200": {
+              description: "Own profile or null",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/OwnProfileResponse" },
+                },
+              },
+            },
+            "401": errorResponse("Unauthenticated"),
+            "403": errorResponse("Account deleting"),
+          },
+        },
+        patch: {
+          summary: "Update own profile",
+          tags: ["Profiles"],
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/UpdateProfileInput" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Updated profile",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/OwnProfileResponse" },
+                },
+              },
+            },
+            "400": errorResponse("Validation failed"),
+            "401": errorResponse("Unauthenticated"),
+            "403": errorResponse("Onboarding required or account deleting"),
+          },
+        },
+      },
+      "/v1/me/onboarding": {
+        post: {
+          summary: "Complete onboarding and create profile",
+          tags: ["Profiles"],
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/OnboardingInput" },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description: "Profile created",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/OwnProfileResponse" },
+                },
+              },
+            },
+            "400": errorResponse("Validation failed"),
+            "401": errorResponse("Unauthenticated"),
+            "403": errorResponse("Account deleting"),
+            "409": errorResponse("Username taken or already onboarded"),
+          },
+        },
+      },
+      "/v1/usernames/{username}/availability": {
+        get: {
+          summary: "Check username availability",
+          tags: ["Profiles"],
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              name: "username",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Username availability result",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/UsernameAvailabilityResponse" },
+                },
+              },
+            },
+            "400": errorResponse("Invalid username format"),
+            "401": errorResponse("Unauthenticated"),
+          },
+        },
+      },
+      "/v1/users/{username}": {
+        get: {
+          summary: "Get public profile by username",
+          tags: ["Profiles"],
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              name: "username",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Public profile",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/PublicProfileResponse" },
+                },
+              },
+            },
+            "401": errorResponse("Unauthenticated"),
+            "403": errorResponse("Onboarding required"),
+            "404": errorResponse("Profile not found or blocked"),
+          },
+        },
+      },
+      "/v1/uploads": {
+        post: {
+          summary: "Create a signed upload URL for temporary image upload",
+          tags: ["Media"],
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/CreateUploadUrlInput" },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description: "Signed upload URL created",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/SignedUploadResponse" },
+                },
+              },
+            },
+            "400": errorResponse("Validation failed"),
+            "401": errorResponse("Unauthenticated"),
+            "403": errorResponse("Onboarding required"),
           },
         },
       },

@@ -15,6 +15,7 @@ export function startServer(): void {
     logger,
     webOrigins: env.WEB_ORIGINS,
     supabaseUrl: env.SUPABASE_URL,
+    supabaseSecretKey: env.SUPABASE_SECRET_KEY,
     gitSha: env.RESOLVED_GIT_SHA,
     trustProxyHops: env.TRUST_PROXY_HOPS,
     requestTimeoutMs: env.REQUEST_TIMEOUT_MS,
