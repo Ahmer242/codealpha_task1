@@ -17,3 +17,4 @@ minimumReleaseAgeExclude:
   - "@typescript-eslint/utils@8.78.0"
   - "@typescript-eslint/visitor-keys@8.78.0"
   - typescript-eslint@8.78.0
+  - "@hookform/resolvers@7.0.39"
