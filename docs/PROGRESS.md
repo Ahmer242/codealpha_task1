@@ -11,8 +11,8 @@ Last updated: 2026-12-29
 | 3. Auth and profiles | Complete | Profile/onboarding/upload Zod schemas, `/v1/me`, `/v1/me/onboarding`, `/v1/usernames/:username/availability`, `/v1/users/:username`, `/v1/uploads` (`sharp` 256×256 WebP), Next.js 16 `proxy.ts`, `@supabase/ssr`, Turnstile auth routes, `/onboarding`, `/u/[username]`, `/settings`, `/terms`, `/privacy`, ADR 0004 |
 | 4. Posts, images, comments | Complete | Shared post/comment schemas, base64url cursors, `Idempotency-Key` tx handling, `POST/GET/PATCH/DELETE /v1/posts`, `GET /v1/users/:username/posts`, `GET/POST /v1/posts/:id/comments`, `DELETE /v1/comments/:id`, Radix Dialog/Menu, `PostComposer`, `PostCard`, thread-line `/p/[postId]`, ADR 0005 |
 | 5. Likes, follows, feeds, search | Complete | Shared social schemas, idempotent `likes` & deadlock-safe `follows`, `GET /v1/feed` (Following & Explore), `GET /v1/search/users`, `GET /v1/suggestions`, `GET /v1/users/:username/followers|following`, optimistic `LikeButton` & `FollowButton` with rollback, `/home`, `/explore`, `/search`, `/u/[username]/followers|following`, `WhoToFollow` sidebar, ADR 0006 |
-| 6. Safety and privacy | Not started | Waiting for user confirmation (`continue`) |
-| 7. Hardening | Not started | — |
+| 6. Safety and privacy | Complete | Shared safety/export/deletion schemas, reciprocal `moderation` block/unblock & report (`404`/`400`/`200`), `GET /v1/me/export`, Turnstile + `amr` password-reauthenticated `DELETE /v1/me` resumable saga (`202`), daily `maintenance` job CLI, web Report/Block/Unblock/Export/Delete UI, ADR 0007 |
+| 7. Hardening | Not started | Waiting for user confirmation (`continue`) |
 | 8. Delivery | Not started | — |
 
 ## Decisions & Spec Updates
@@ -22,6 +22,7 @@ Last updated: 2026-12-29
 - Phase 3: Built `media` + `profiles` API modules, Next.js 16 `proxy.ts`, `@supabase/ssr` auth flows, `UIUX.md` theme tokens/fonts/AppShell, two-step onboarding with avatar retry, `/u/[username]`, `/settings`, `/terms`, and `/privacy`. See [ADR 0004](adr/0004-phase3-auth-onboarding-and-avatar-processing.md).
 - Phase 4: Implemented posts (1080 px WebP images, `Idempotency-Key`, edit text/alt, soft-delete), oldest-first comments with post-author moderation, Radix Dialog/Menu, dynamic `PostComposer`, `PostCard`, and thread-line `/p/[postId]`. See [ADR 0005](adr/0005-phase4-posts-idempotency-and-thread-line.md).
 - Phase 5: Implemented idempotent likes and deadlock-safe follows, single-query Following/Explore feeds, prefix user search, suggestions, optimistic `LikeButton`/`FollowButton` with TanStack Query rollback, `/explore`, `/search`, and follow lists. See [ADR 0006](adr/0006-phase5-likes-follows-feeds-and-optimistic-ui.md).
+- Phase 6: Implemented blocking (with reciprocal follow/counter cleanup), content/user reporting (`404`/`400`/`200`), `GET /v1/me/export`, Turnstile + `amr` re-authenticated `DELETE /v1/me` resumable saga (`202`), daily maintenance jobs (`runMaintenanceJobs`), and Settings/Profile/Post/Comment safety controls. See [ADR 0007](adr/0007-phase6-safety-moderation-and-resumable-account-deletion.md).
 
 ## Known Issues / Pending Manual Setup
 - CI workflow (`.github/workflows/ci.yml`) has not yet run on GitHub Actions.
