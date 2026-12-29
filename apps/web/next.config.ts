@@ -25,13 +25,24 @@ const imgSrc = ["'self'", "data:", "blob:", supabaseOrigin]
   .filter((v): v is string => Boolean(v))
   .join(" ");
 
+const isDev = process.env.NODE_ENV === "development";
+
+const scriptSrc = [
+  "'self'",
+  "'unsafe-inline'",
+  // React and Next.js DevTools require eval() in development for debugging/callstacks;
+  // production builds never use eval().
+  ...(isDev ? ["'unsafe-eval'"] : []),
+  "https://challenges.cloudflare.com",
+].join(" ");
+
 const cspHeader = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+  `script-src ${scriptSrc}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src ${imgSrc}`,
   `connect-src ${connectSrc}`,
