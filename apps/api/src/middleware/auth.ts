@@ -84,6 +84,18 @@ export function createAuthenticateMiddleware(options: AuthenticateOptions): Requ
   };
 }
 
+async function loadAuthProfileState(prisma: PrismaClient, userId: string) {
+  const profile = await prisma.profile.findUnique({ where: { id: userId } });
+  if (profile) {
+    return { deleting: profile.status === "DELETING", profile };
+  }
+  const deletion = await prisma.accountDeletion.findUnique({
+    where: { userId },
+    select: { userId: true },
+  });
+  return { deleting: Boolean(deletion), profile: null };
+}
+
 /**
  * Ensures an authenticated user does not have a pending AccountDeletion or DELETING profile.
  * Used on pre-onboarding endpoints (`GET /me`, username availability, onboarding).
@@ -96,15 +108,8 @@ export function createRequireNotDeletingMiddleware(prisma: PrismaClient): Reques
       return;
     }
 
-    const [deletion, profile] = await Promise.all([
-      prisma.accountDeletion.findUnique({
-        where: { userId: auth.userId },
-        select: { userId: true },
-      }),
-      prisma.profile.findUnique({ where: { id: auth.userId } }),
-    ]);
-
-    if (deletion || profile?.status === "DELETING") {
+    const { deleting, profile } = await loadAuthProfileState(prisma, auth.userId);
+    if (deleting) {
       next(accountDeletingError());
       return;
     }
@@ -127,15 +132,8 @@ export function createRequireProfileMiddleware(prisma: PrismaClient): RequestHan
       return;
     }
 
-    const [deletion, profile] = await Promise.all([
-      prisma.accountDeletion.findUnique({
-        where: { userId: auth.userId },
-        select: { userId: true },
-      }),
-      prisma.profile.findUnique({ where: { id: auth.userId } }),
-    ]);
-
-    if (deletion || profile?.status === "DELETING") {
+    const { deleting, profile } = await loadAuthProfileState(prisma, auth.userId);
+    if (deleting) {
       next(accountDeletingError());
       return;
     }
