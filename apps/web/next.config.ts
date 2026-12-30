@@ -1,5 +1,18 @@
+import fs from "node:fs";
+import path from "node:path";
+import { parseEnv } from "node:util";
 import type { NextConfig } from "next";
 import { assertWebBuildEnv } from "./src/lib/env";
+
+const rootEnvPath = path.resolve(import.meta.dirname, "../../.env");
+if (fs.existsSync(rootEnvPath)) {
+  const parsed = parseEnv(fs.readFileSync(rootEnvPath, "utf8"));
+  for (const [key, value] of Object.entries(parsed)) {
+    if (value !== undefined && process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+}
 
 assertWebBuildEnv(process.env);
 
@@ -50,6 +63,15 @@ const cspHeader = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "",
+    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL ?? "",
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL ?? "",
+    ...(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+      ? { NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY }
+      : {}),
+  },
   experimental: {
     agentFeedback: true,
   },

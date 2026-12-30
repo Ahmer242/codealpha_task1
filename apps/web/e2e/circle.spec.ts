@@ -49,11 +49,12 @@ test.describe("Phase 7 hardening: security headers, accessibility, 320px layout,
         .analyze();
       expect(lightResults.violations).toEqual([]);
 
-      // Switch to dark mode and re-run axe contrast/accessibility audit
+      // Switch to dark mode, wait for color transitions to settle, and re-run axe audit
       await page.evaluate(() => {
         document.documentElement.classList.remove("light");
         document.documentElement.classList.add("dark");
       });
+      await page.waitForTimeout(250);
       const darkResults = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
