@@ -56,5 +56,14 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Bundle size budget check
+        run: pnpm --filter @circle/web budget:check
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @circle/web exec playwright install --with-deps chromium
+
+      - name: Playwright E2E and axe checks
+        run: pnpm --filter @circle/web test:e2e
+
       - name: Dependency audit
         run: pnpm audit --audit-level=high
