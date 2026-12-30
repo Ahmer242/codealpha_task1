@@ -47,7 +47,8 @@ export function AppShell({ profile, children }: AppShellProps) {
           <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true" />
           <span>Circle</span>
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
+          <ThemeToggle />
           <Link
             href={profileHref}
             aria-label="Your profile"
@@ -94,10 +95,8 @@ export function AppShell({ profile, children }: AppShellProps) {
             </nav>
           </div>
 
-          <div className="flex flex-col gap-3">
-            <div className="hidden xl:block">
-              <ThemeToggle />
-            </div>
+          <div className="flex flex-col items-center gap-2 xl:flex-row-reverse xl:items-center xl:justify-between">
+            <ThemeToggle />
             <button
               type="button"
               onClick={() => {

@@ -248,7 +248,7 @@ export default function SettingsPage() {
 
           <section
             aria-label="Appearance"
-            className="flex flex-col gap-3 border-t border-border pt-6"
+            className="flex items-center justify-between gap-4 border-t border-border pt-6"
           >
             <h2 className="font-heading text-[22px] leading-7 font-semibold text-text">
               Appearance

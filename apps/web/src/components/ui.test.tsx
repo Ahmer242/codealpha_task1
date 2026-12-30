@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ProfileHeader } from "./profile-header";
 import { AppProviders } from "./providers";
+import { ThemeToggle } from "./theme-toggle";
 import { Avatar } from "./ui/avatar";
 import { TextField } from "./ui/field";
 
@@ -55,5 +56,24 @@ describe("Phase 3 UI components", () => {
     );
     expect(screen.getByText("@sara_khan")).toBeDefined();
     expect(screen.getByText("Edit profile")).toBeDefined();
+  });
+
+  it("toggles between light and dark mode with a single mode icon button", () => {
+    window.localStorage.clear();
+    render(
+      <AppProviders>
+        <ThemeToggle />
+      </AppProviders>,
+    );
+
+    const toggleToDark = screen.getByRole("button", { name: "Switch to dark mode" });
+    fireEvent.click(toggleToDark);
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+
+    const toggleToLight = screen.getByRole("button", { name: "Switch to light mode" });
+    fireEvent.click(toggleToLight);
+    expect(document.documentElement.classList.contains("light")).toBe(true);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
   });
 });

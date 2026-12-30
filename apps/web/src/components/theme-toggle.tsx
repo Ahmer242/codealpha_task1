@@ -1,48 +1,57 @@
 "use client";
 
-import { Monitor, Moon, Sun } from "lucide-react";
-import { useTheme, type ThemePreference } from "./providers";
+import { Moon, Sun } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { useTheme } from "./providers";
 
-const OPTIONS: Array<{ value: ThemePreference; label: string }> = [
-  { value: "system", label: "System" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-];
+function subscribeSystemDark(callback: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  media.addEventListener("change", callback);
+  return () => {
+    media.removeEventListener("change", callback);
+  };
+}
+
+function getSystemDarkSnapshot(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+function getServerSystemDarkSnapshot(): boolean {
+  return false;
+}
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
+  const systemDark = useSyncExternalStore(
+    subscribeSystemDark,
+    getSystemDarkSnapshot,
+    getServerSystemDarkSnapshot,
+  );
+  const isDark = theme === "dark" || (theme === "system" && systemDark);
+  const nextLabel = isDark ? "Switch to light mode" : "Switch to dark mode";
 
   return (
-    <div
-      role="group"
-      aria-label="Theme preference"
-      className="inline-flex max-w-full flex-wrap rounded-2xl border border-border bg-bg p-1 sm:rounded-full"
+    <button
+      type="button"
+      aria-label={nextLabel}
+      aria-pressed={isDark}
+      title={nextLabel}
+      onClick={() => {
+        setTheme(isDark ? "light" : "dark");
+      }}
+      className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border border-border bg-bg text-text transition duration-150 hover:border-control-border hover:bg-surface"
     >
-      {OPTIONS.map((option) => {
-        const active = theme === option.value;
-        return (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={active}
-            onClick={() => {
-              setTheme(option.value);
-            }}
-            className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[14px] leading-5 font-semibold transition duration-150 ${
-              active ? "bg-surface text-text shadow-xs" : "text-text-muted hover:text-text"
-            }`}
-          >
-            {option.value === "system" ? (
-              <Monitor className="h-4 w-4" aria-hidden="true" />
-            ) : option.value === "light" ? (
-              <Sun className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Moon className="h-4 w-4" aria-hidden="true" />
-            )}
-            <span>{option.label}</span>
-          </button>
-        );
-      })}
-    </div>
+      {isDark ? (
+        <Sun className="h-5 w-5" aria-hidden="true" />
+      ) : (
+        <Moon className="h-5 w-5" aria-hidden="true" />
+      )}
+    </button>
   );
 }
