@@ -164,11 +164,13 @@ export function PostComposer({ profile, onPublished }: PostComposerProps) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="border-b border-border px-4 py-4"
+      className="border-b border-border px-3 py-4 sm:px-4"
       aria-label="Create a post"
     >
-      <div className="flex gap-3">
-        <Avatar src={profile.avatarUrl} name={profile.displayName} size={40} />
+      <div className="flex gap-2.5 sm:gap-3">
+        <div className="shrink-0">
+          <Avatar src={profile.avatarUrl} name={profile.displayName} size={40} />
+        </div>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <label htmlFor="post-composer-text" className="sr-only">
             What&apos;s on your mind?
@@ -226,13 +228,13 @@ export function PostComposer({ profile, onPublished }: PostComposerProps) {
             </p>
           ) : null}
 
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 sm:gap-3">
               <label
                 htmlFor="composer-image-input"
-                className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-control-border px-3 text-[15px] leading-5 font-semibold text-text hover:bg-bg"
+                className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-control-border px-2.5 text-[14px] leading-5 font-semibold text-text hover:bg-bg sm:px-3 sm:text-[15px]"
               >
-                <ImagePlus className="h-5 w-5" aria-hidden="true" />
+                <ImagePlus className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span>Photo</span>
               </label>
               <input
@@ -242,13 +244,15 @@ export function PostComposer({ profile, onPublished }: PostComposerProps) {
                 onChange={handleFileChange}
                 className="sr-only"
               />
-              <span className="text-[14px] leading-5 text-text-muted">
+              <span className="text-[13px] leading-5 text-text-muted sm:text-[14px]">
                 {content.length}/{LIMITS.POST_CONTENT_MAX}
               </span>
             </div>
 
             <Button
               type="submit"
+              size="sm"
+              className="sm:px-5 sm:py-2.5 sm:text-[15px]"
               loading={submitting}
               disabled={content.trim().length === 0 && !imageFile}
             >

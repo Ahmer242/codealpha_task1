@@ -37,9 +37,9 @@ export function AppShell({ profile, children }: AppShellProps) {
   }
 
   return (
-    <div className="min-h-screen bg-bg text-text">
+    <div className="min-h-screen w-full overflow-x-clip bg-bg text-text">
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface px-4 py-2.5 md:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface px-3 py-2 sm:px-4 md:hidden">
         <Link href="/home" className="font-heading text-[22px] leading-7 font-bold text-text">
           Circle
         </Link>
@@ -110,7 +110,7 @@ export function AppShell({ profile, children }: AppShellProps) {
         {/* Main single column (max 640 px) */}
         <main
           id="main-content"
-          className="min-h-screen w-full max-w-[640px] border-border bg-surface pb-20 md:border-r md:pb-8"
+          className="min-h-screen w-full max-w-[640px] min-w-0 flex-1 border-border bg-surface pb-[76px] md:border-r md:pb-8"
         >
           {children}
         </main>
@@ -124,55 +124,55 @@ export function AppShell({ profile, children }: AppShellProps) {
       {/* Mobile bottom tab bar (<768) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-border bg-surface px-2 py-1 md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] md:hidden"
       >
         <Link
           href="/home"
           aria-label="Home"
-          className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${
+          className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold sm:text-[12px] ${
             pathname === "/home" ? "text-primary" : "text-text-muted"
           }`}
         >
-          <Home className="h-5 w-5" aria-hidden="true" />
-          <span>Home</span>
+          <Home className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="truncate">Home</span>
         </Link>
         <Link
           href="/explore"
           aria-label="Explore"
-          className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${
+          className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold sm:text-[12px] ${
             pathname === "/explore" ? "text-primary" : "text-text-muted"
           }`}
         >
-          <Compass className="h-5 w-5" aria-hidden="true" />
-          <span>Explore</span>
+          <Compass className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="truncate">Explore</span>
         </Link>
         <Link
           href="/home"
           aria-label="New post"
-          className="flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-primary"
+          className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-primary sm:text-[12px]"
         >
-          <PlusSquare className="h-5 w-5" aria-hidden="true" />
-          <span>Post</span>
+          <PlusSquare className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="truncate">Post</span>
         </Link>
         <Link
           href="/search"
           aria-label="Search"
-          className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${
+          className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold sm:text-[12px] ${
             pathname === "/search" ? "text-primary" : "text-text-muted"
           }`}
         >
-          <Search className="h-5 w-5" aria-hidden="true" />
-          <span>Search</span>
+          <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="truncate">Search</span>
         </Link>
         <Link
           href={profileHref}
           aria-label="Me"
-          className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold ${
+          className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold sm:text-[12px] ${
             pathname.startsWith("/u/") ? "text-primary" : "text-text-muted"
           }`}
         >
-          <User className="h-5 w-5" aria-hidden="true" />
-          <span>Me</span>
+          <User className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="truncate">Me</span>
         </Link>
       </nav>
     </div>

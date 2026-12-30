@@ -27,8 +27,8 @@ export function CommentItem({
   const canReport = Boolean(viewerId && viewerId !== comment.author.id);
 
   return (
-    <div className="flex gap-3 px-4 py-3">
-      <div className="flex flex-col items-center">
+    <div className="flex gap-2.5 px-3 py-3 sm:gap-3 sm:px-4">
+      <div className="flex shrink-0 flex-col items-center">
         <Link href={`/u/${comment.author.username}`} className="shrink-0 rounded-full">
           <Avatar src={comment.author.avatarUrl} name={comment.author.displayName} size={32} />
         </Link>
@@ -87,7 +87,7 @@ export function CommentItem({
           </div>
         </div>
 
-        <p className="mt-1 break-words whitespace-pre-wrap text-[17px] leading-[26px] text-text">
+        <p className="mt-1 break-words [overflow-wrap:anywhere] whitespace-pre-wrap text-[17px] leading-[26px] text-text">
           {comment.content}
         </p>
       </div>

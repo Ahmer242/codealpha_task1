@@ -203,10 +203,10 @@ export default function PostDetailPage() {
 
           <form
             onSubmit={handleFormSubmit}
-            className="sticky bottom-16 border-t border-border bg-surface px-4 py-3 md:bottom-0"
+            className="sticky bottom-[60px] border-t border-border bg-surface px-3 py-3 sm:px-4 md:bottom-0"
           >
             <div className="flex items-end gap-2">
-              <div className="flex flex-1 flex-col gap-1">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <label htmlFor="reply-input" className="sr-only">
                   Write a comment
                 </label>

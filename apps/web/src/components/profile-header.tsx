@@ -47,8 +47,11 @@ export function ProfileHeader({ profile }: { profile: PublicProfileDto }) {
   }
 
   return (
-    <section aria-label="Profile header" className="border-b border-border px-4 py-6">
-      <div className="flex items-start justify-between gap-4">
+    <section
+      aria-label="Profile header"
+      className="border-b border-border px-3 py-5 sm:px-4 sm:py-6"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <Avatar src={profile.avatarUrl} name={profile.displayName} size={96} />
         <div className="flex items-center gap-2">
           {profile.isSelf ? (
@@ -98,12 +101,12 @@ export function ProfileHeader({ profile }: { profile: PublicProfileDto }) {
       </div>
 
       <div className="mt-4">
-        <h1 className="font-heading text-[28px] leading-[34px] font-bold text-text">
+        <h1 className="font-heading text-[26px] leading-[32px] font-bold break-words [overflow-wrap:anywhere] text-text sm:text-[28px] sm:leading-[34px]">
           {profile.displayName}
         </h1>
-        <p className="text-[15px] leading-5 text-text-muted">@{profile.username}</p>
+        <p className="truncate text-[15px] leading-5 text-text-muted">@{profile.username}</p>
         {profile.bio ? (
-          <p className="mt-3 whitespace-pre-wrap text-[17px] leading-[26px] text-text">
+          <p className="mt-3 break-words [overflow-wrap:anywhere] whitespace-pre-wrap text-[17px] leading-[26px] text-text">
             {profile.bio}
           </p>
         ) : null}

@@ -105,9 +105,9 @@ export function PostCard({
   const imageAlt = post.imageAlt || `Image posted by ${post.author.displayName}`;
 
   return (
-    <article className="border-b border-border px-4 py-4">
-      <div className="flex gap-3">
-        <div className="flex flex-col items-center">
+    <article className="border-b border-border px-3 py-4 sm:px-4">
+      <div className="flex gap-2.5 sm:gap-3">
+        <div className="flex shrink-0 flex-col items-center">
           <Link href={`/u/${post.author.username}`} className="shrink-0 rounded-full">
             <Avatar src={post.author.avatarUrl} name={post.author.displayName} size={40} />
           </Link>
@@ -187,7 +187,7 @@ export function PostCard({
           </div>
 
           {post.content ? (
-            <p className="mt-1.5 break-words whitespace-pre-wrap text-[17px] leading-[26px] text-text">
+            <p className="mt-1.5 break-words [overflow-wrap:anywhere] whitespace-pre-wrap text-[17px] leading-[26px] text-text">
               {post.content}
             </p>
           ) : null}
@@ -205,7 +205,7 @@ export function PostCard({
             </div>
           ) : null}
 
-          <div className="mt-3 flex items-center gap-6 text-[14px] leading-5 text-text-muted">
+          <div className="mt-3 flex flex-wrap items-center gap-4 text-[14px] leading-5 text-text-muted sm:gap-6">
             <LikeButton
               postId={post.id}
               liked={post.viewerLiked}

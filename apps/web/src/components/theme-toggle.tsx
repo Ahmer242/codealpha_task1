@@ -16,7 +16,7 @@ export function ThemeToggle() {
     <div
       role="group"
       aria-label="Theme preference"
-      className="inline-flex rounded-full border border-border bg-bg p-1"
+      className="inline-flex max-w-full flex-wrap rounded-2xl border border-border bg-bg p-1 sm:rounded-full"
     >
       {OPTIONS.map((option) => {
         const active = theme === option.value;

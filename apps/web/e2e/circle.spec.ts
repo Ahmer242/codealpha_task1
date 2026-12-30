@@ -61,4 +61,24 @@ test.describe("Phase 7 hardening: security headers, accessibility, 320px layout,
       expect(darkResults.violations).toEqual([]);
     });
   }
+
+  test("maintains zero horizontal overflow across mobile, tablet, and desktop viewports", async ({
+    page,
+  }) => {
+    for (const viewport of [
+      { width: 320, height: 640 },
+      { width: 375, height: 667 },
+      { width: 768, height: 1024 },
+      { width: 1280, height: 800 },
+    ]) {
+      await page.setViewportSize(viewport);
+      for (const route of ["/", "/login", "/terms"]) {
+        await page.goto(route, { waitUntil: "domcontentloaded" });
+        const hasOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        );
+        expect(hasOverflow, `Overflow at ${String(viewport.width)}px on ${route}`).toBe(false);
+      }
+    }
+  });
 });
