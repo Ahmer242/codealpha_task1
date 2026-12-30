@@ -40,8 +40,12 @@ export function AppShell({ profile, children }: AppShellProps) {
     <div className="min-h-screen w-full overflow-x-clip bg-bg text-text">
       {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-surface px-3 py-2 sm:px-4 md:hidden">
-        <Link href="/home" className="font-heading text-[22px] leading-7 font-bold text-text">
-          Circle
+        <Link
+          href="/home"
+          className="inline-flex items-center gap-2 font-heading text-[22px] leading-7 font-bold text-text"
+        >
+          <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true" />
+          <span>Circle</span>
         </Link>
         <div className="flex items-center gap-2">
           <Link
@@ -60,8 +64,9 @@ export function AppShell({ profile, children }: AppShellProps) {
           <div className="flex flex-col gap-6">
             <Link
               href="/home"
-              className="flex min-h-11 items-center justify-center rounded-full px-2 font-heading text-[22px] leading-7 font-bold text-text xl:justify-start"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-full px-2 font-heading text-[22px] leading-7 font-bold text-text xl:justify-start"
             >
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
               <span className="xl:hidden">C</span>
               <span className="hidden xl:inline">Circle</span>
             </Link>
@@ -78,7 +83,7 @@ export function AppShell({ profile, children }: AppShellProps) {
                     aria-label={item.label}
                     aria-current={active ? "page" : undefined}
                     className={`flex min-h-11 items-center justify-center gap-3 rounded-full px-3 text-[15px] leading-5 font-semibold transition duration-150 xl:justify-start ${
-                      active ? "bg-primary/10 text-primary" : "text-text hover:bg-bg"
+                      active ? "bg-primary text-on-primary" : "text-text hover:bg-bg"
                     }`}
                   >
                     <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />

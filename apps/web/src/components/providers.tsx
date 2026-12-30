@@ -45,8 +45,12 @@ function applyThemeClass(theme: ThemePreference): void {
   root.classList.remove("light", "dark");
   if (theme === "light") {
     root.classList.add("light");
+    root.setAttribute("data-theme", "light");
   } else if (theme === "dark") {
     root.classList.add("dark");
+    root.setAttribute("data-theme", "dark");
+  } else {
+    root.removeAttribute("data-theme");
   }
 }
 

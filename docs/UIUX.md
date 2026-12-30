@@ -8,18 +8,23 @@ Product: Circle. Mobile-first. Follow this file exactly; do not invent colors, s
 4. Accessible by default (WCAG 2.2 AA).
 
 ## 2. Color tokens
+60-30-10 palette:
+- **60% Dominant:** Warm Ivory `#F8F7F4` (light) / `#171717` (dark) canvas, paired with elevated `#FFFFFF` / `#242424` surfaces
+- **30% Structural & Ink:** Near Black `#202020` (light) / `#EAE8E3` (dark) typography, secondary `#77736F` / `#A5A19B`, borders `#E7E4DF` / `#353535`
+- **10% Accent:** Terracotta Red `#C84B31` (light) / `#E16A50` (dark) for primary CTAs, active tabs/nav, links, likes, and focus rings
+
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `bg` | #F6F7F9 | #0E121B | Page |
-| `surface` | #FFFFFF | #171C28 | Posts, dialogs |
-| `text` | #172033 | #E8ECF4 | Body |
-| `text-muted` | #526078 | #A3AEC2 | Meta |
-| `border` | #E1E5EC | #2A3244 | Dividers |
-| `control-border` | #6B778C | #7C879C | Inputs |
-| `primary` | #2747D9 | #93A8FF | Actions, links, focus |
-| `on-primary` | #FFFFFF | #0E121B | Text on primary |
-| `like` | #C81E5B | #FF7AA8 | Liked state |
-| `success` | #17733A | #5FD38A | Confirmations |
+| `bg` (`--background`) | #F8F7F4 | #171717 | Page canvas (60%) |
+| `surface` (`--surface`) | #FFFFFF | #242424 | Posts, cards, dialogs |
+| `text` (`--foreground`) | #202020 | #EAE8E3 | Primary body & headings (30%) |
+| `text-muted` (`--secondary`) | #77736F | #A5A19B | Meta, muted labels |
+| `border` (`--border`) | #E7E4DF | #353535 | Dividers |
+| `control-border` | #77736F | #A5A19B | Inputs, secondary buttons |
+| `primary` (`--accent`) | #C84B31 | #E16A50 | Primary actions, links, focus (10%) |
+| `on-primary` | #FFFFFF | #171717 | Text on primary |
+| `like` | #C84B31 | #E16A50 | Liked state |
+| `success` | #1F6F43 | #66D196 | Confirmations |
 | `danger` | #B42318 | #FF8A80 | Destructive, errors |
 
 Define as CSS variables in Tailwind 4 `@theme`. Theme follows the system, with a manual toggle. Never signal state by color alone (liked = filled heart and `aria-pressed`). Verify contrast with automated checks.

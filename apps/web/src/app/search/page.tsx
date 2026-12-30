@@ -80,7 +80,7 @@ function SearchInner({ initialQuery }: { initialQuery: string }) {
               onChange={(e) => {
                 setInputValue(e.target.value);
               }}
-              className="min-h-11 w-full rounded-full border border-control-border bg-bg pr-4 pl-10 text-[16px] text-text placeholder:text-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="min-h-11 w-full rounded-full border border-control-border bg-surface pr-4 pl-10 text-[16px] text-text placeholder:text-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             />
           </div>
           {trimmedInput.length === 1 ? (
