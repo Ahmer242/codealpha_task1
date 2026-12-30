@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { useMeQuery } from "@/features/auth/use-me";
 import { ApiClientError, apiRequestPaginated } from "@/lib/api-client";
+import { dedupeById } from "@/lib/cache-sync";
 import { UserListRow } from "./user-list-row";
 
 export interface FollowListViewProps {
@@ -33,7 +34,7 @@ export function FollowListView({ username, kind }: FollowListViewProps) {
     retry: (count, err) => !(err instanceof ApiClientError && err.status === 404) && count < 1,
   });
 
-  const users = listQuery.data?.pages.flatMap((page) => page.data) ?? [];
+  const users = dedupeById(listQuery.data?.pages.flatMap((page) => page.data) ?? []);
 
   return (
     <AppShell profile={meQuery.data ?? null}>

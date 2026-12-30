@@ -8,6 +8,7 @@ import { FeedTabs } from "@/features/feed/feed-tabs";
 import { FollowButton } from "@/features/follows/follow-button";
 import { LikeButton } from "@/features/posts/like-button";
 import { apiRequest } from "@/lib/api-client";
+import { dedupeById } from "@/lib/cache-sync";
 
 const mockShowToast = vi.fn();
 
@@ -155,5 +156,19 @@ describe("Phase 5 optimistic UI and feed navigation", () => {
     const exploreLink = screen.getByRole("link", { name: "Explore" });
     expect(followingLink.getAttribute("aria-current")).toBeNull();
     expect(exploreLink.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("deduplicates paginated items by id while preserving first-seen order", () => {
+    const deduped = dedupeById([
+      { id: "a", title: "first" },
+      { id: "b", title: "second" },
+      { id: "a", title: "duplicate" },
+      { id: "c", title: "third" },
+    ]);
+    expect(deduped).toEqual([
+      { id: "a", title: "first" },
+      { id: "b", title: "second" },
+      { id: "c", title: "third" },
+    ]);
   });
 });

@@ -134,11 +134,11 @@ export function PostComposer({ profile, onPublished }: PostComposerProps) {
       });
 
       resetDraft();
+      onPublished?.(created);
       await queryClient.invalidateQueries({ queryKey: ["user-posts", profile.username] });
       await queryClient.invalidateQueries({ queryKey: ["feed"] });
       await queryClient.invalidateQueries({ queryKey: ["me"] });
       showToast({ message: "Published.", variant: "success" });
-      onPublished?.(created);
     } catch (err) {
       const msg =
         err instanceof ApiClientError && err.code === "OFFLINE"

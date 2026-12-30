@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { useMeQuery } from "@/features/auth/use-me";
 import { PostCard } from "@/features/posts/post-card";
 import { ApiClientError, apiRequest, apiRequestPaginated } from "@/lib/api-client";
+import { dedupeById } from "@/lib/cache-sync";
 
 export default function UserProfilePage() {
   const params = useParams<{ username: string }>();
@@ -34,7 +35,7 @@ export default function UserProfilePage() {
     enabled: Boolean(profileQuery.data),
   });
 
-  const posts = postsQuery.data?.pages.flatMap((page) => page.data) ?? [];
+  const posts = dedupeById(postsQuery.data?.pages.flatMap((page) => page.data) ?? []);
 
   return (
     <AppShell profile={meQuery.data ?? null}>

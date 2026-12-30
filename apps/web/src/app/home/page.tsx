@@ -53,7 +53,10 @@ export default function HomePage() {
         }
         return {
           ...old,
-          pages: [{ ...first, data: [post, ...first.data] }, ...old.pages.slice(1)],
+          pages: [
+            { ...first, data: [post, ...first.data.filter((existing) => existing.id !== post.id)] },
+            ...old.pages.slice(1),
+          ],
         };
       },
     );

@@ -14,6 +14,7 @@ import { useMeQuery } from "@/features/auth/use-me";
 import { CommentItem } from "@/features/posts/comment-item";
 import { PostCard } from "@/features/posts/post-card";
 import { ApiClientError, apiRequest, apiRequestPaginated } from "@/lib/api-client";
+import { dedupeById } from "@/lib/cache-sync";
 
 export default function PostDetailPage() {
   const params = useParams<{ postId: string }>();
@@ -46,7 +47,7 @@ export default function PostDetailPage() {
     enabled: Boolean(postQuery.data),
   });
 
-  const comments = commentsQuery.data?.pages.flatMap((page) => page.data) ?? [];
+  const comments = dedupeById(commentsQuery.data?.pages.flatMap((page) => page.data) ?? []);
 
   async function submitComment() {
     const trimmed = commentText.trim();

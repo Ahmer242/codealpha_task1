@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { useMeQuery } from "@/features/auth/use-me";
 import { UserListRow } from "@/features/follows/user-list-row";
 import { ApiClientError, apiRequestPaginated } from "@/lib/api-client";
+import { dedupeById } from "@/lib/cache-sync";
 
 function SearchInner({ initialQuery }: { initialQuery: string }) {
   const router = useRouter();
@@ -57,7 +58,7 @@ function SearchInner({ initialQuery }: { initialQuery: string }) {
     }
   }
 
-  const users = searchQuery.data?.pages.flatMap((page) => page.data) ?? [];
+  const users = dedupeById(searchQuery.data?.pages.flatMap((page) => page.data) ?? []);
   const trimmedInput = inputValue.trim();
 
   return (

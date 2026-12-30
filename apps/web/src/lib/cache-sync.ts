@@ -6,6 +6,18 @@ export interface QuerySnapshot {
   entries: Array<[QueryKey, unknown]>;
 }
 
+export function dedupeById<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  const result: T[] = [];
+  for (const item of items) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      result.push(item);
+    }
+  }
+  return result;
+}
+
 export function snapshotQueries(queryClient: QueryClient, keys: QueryKey[]): QuerySnapshot {
   const entries: Array<[QueryKey, unknown]> = [];
   for (const key of keys) {

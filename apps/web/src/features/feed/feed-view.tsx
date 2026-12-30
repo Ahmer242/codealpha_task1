@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { PostCard } from "@/features/posts/post-card";
 import { ApiClientError, apiRequestPaginated } from "@/lib/api-client";
+import { dedupeById } from "@/lib/cache-sync";
 
 export interface FeedViewProps {
   scope: FeedScope;
@@ -53,7 +54,7 @@ export function FeedView({ scope, viewerId }: FeedViewProps) {
     };
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-  const posts = feedQuery.data?.pages.flatMap((page) => page.data) ?? [];
+  const posts = dedupeById(feedQuery.data?.pages.flatMap((page) => page.data) ?? []);
 
   if (feedQuery.isLoading) {
     return (
