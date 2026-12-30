@@ -12,8 +12,8 @@ Last updated: 2026-12-29
 | 4. Posts, images, comments | Complete | Shared post/comment schemas, base64url cursors, `Idempotency-Key` tx handling, `POST/GET/PATCH/DELETE /v1/posts`, `GET /v1/users/:username/posts`, `GET/POST /v1/posts/:id/comments`, `DELETE /v1/comments/:id`, Radix Dialog/Menu, `PostComposer`, `PostCard`, thread-line `/p/[postId]`, ADR 0005 |
 | 5. Likes, follows, feeds, search | Complete | Shared social schemas, idempotent `likes` & deadlock-safe `follows`, `GET /v1/feed` (Following & Explore), `GET /v1/search/users`, `GET /v1/suggestions`, `GET /v1/users/:username/followers|following`, optimistic `LikeButton` & `FollowButton` with rollback, `/home`, `/explore`, `/search`, `/u/[username]/followers|following`, `WhoToFollow` sidebar, ADR 0006 |
 | 6. Safety and privacy | Complete | Shared safety/export/deletion schemas, reciprocal `moderation` block/unblock & report (`404`/`400`/`200`), `GET /v1/me/export`, Turnstile + `amr` password-reauthenticated `DELETE /v1/me` resumable saga (`202`), daily `maintenance` job CLI, web Report/Block/Unblock/Export/Delete UI, ADR 0007 |
-| 7. Hardening | Not started | Waiting for user confirmation (`continue`) |
-| 8. Delivery | Not started | — |
+| 7. Hardening | Complete | `SECURITY_CHECKLIST.md` verified, `pnpm audit` 0 high/crit via `pnpm-workspace.yaml` overrides, live Postgres API integration tests (`4/4`), timeout `res.headersSent` & single-query auth hardening, Playwright + `@axe-core/playwright` (`7/7` light/dark/320px/headers), 100k-post `EXPLAIN ANALYZE` (`1.15 ms`), 50-VU load smoke (`0` 5xx), bundle budget (`169.3 KB < 200 KB`), ADR 0008 |
+| 8. Delivery | Not started | Waiting for user confirmation (`continue`) |
 
 ## Decisions & Spec Updates
 - Phase 0: Moved docs into `docs/`, applied spec decisions, migrated Next.js 16.5.3 to `apps/web/src/app`, added `@circle/shared` & `@circle/api` env validation, SHA-pinned CI workflow. See [ADR 0001](adr/0001-monorepo-foundation-and-cloud-supabase.md).
@@ -23,6 +23,7 @@ Last updated: 2026-12-29
 - Phase 4: Implemented posts (1080 px WebP images, `Idempotency-Key`, edit text/alt, soft-delete), oldest-first comments with post-author moderation, Radix Dialog/Menu, dynamic `PostComposer`, `PostCard`, and thread-line `/p/[postId]`. See [ADR 0005](adr/0005-phase4-posts-idempotency-and-thread-line.md).
 - Phase 5: Implemented idempotent likes and deadlock-safe follows, single-query Following/Explore feeds, prefix user search, suggestions, optimistic `LikeButton`/`FollowButton` with TanStack Query rollback, `/explore`, `/search`, and follow lists. See [ADR 0006](adr/0006-phase5-likes-follows-feeds-and-optimistic-ui.md).
 - Phase 6: Implemented blocking (with reciprocal follow/counter cleanup), content/user reporting (`404`/`400`/`200`), `GET /v1/me/export`, Turnstile + `amr` re-authenticated `DELETE /v1/me` resumable saga (`202`), daily maintenance jobs (`runMaintenanceJobs`), and Settings/Profile/Post/Comment safety controls. See [ADR 0007](adr/0007-phase6-safety-moderation-and-resumable-account-deletion.md).
+- Phase 7: Hardened `timeout.ts`/`auth.ts`, resolved high audit advisories, verified live Supabase integration tests (`4/4`), ran 100k-post `EXPLAIN (ANALYZE, BUFFERS)` + 50-VU load smoke (`0` 5xx), verified WCAG 2.2 AA / 320px / light+dark / CSP headers via Playwright + Axe (`7/7`), and added `< 200 KB` bundle budget CI enforcement. See [ADR 0008](adr/0008-phase7-hardening-timeout-guard-and-benchmarks.md) and [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md).
 
 ## Known Issues / Pending Manual Setup
 - CI workflow (`.github/workflows/ci.yml`) has not yet run on GitHub Actions.
