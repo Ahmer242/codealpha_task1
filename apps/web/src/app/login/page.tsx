@@ -27,6 +27,7 @@ export default function LoginPage() {
   const [captchaToken, setCaptchaToken] = useState<string | undefined>(undefined);
   const [captchaReset, setCaptchaReset] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
+  const turnstileConfigured = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim());
 
   const {
     register,
@@ -37,6 +38,10 @@ export default function LoginPage() {
   });
 
   async function onSubmit(values: LoginValues) {
+    if (turnstileConfigured && !captchaToken) {
+      setServerError("Please complete the verification check.");
+      return;
+    }
     setServerError(null);
     try {
       const supabase = getBrowserSupabaseClient();
@@ -105,7 +110,11 @@ export default function LoginPage() {
             {...register("password")}
           />
 
-          <TurnstileField onTokenChange={setCaptchaToken} resetCounter={captchaReset} />
+          <TurnstileField
+            action="login"
+            onTokenChange={setCaptchaToken}
+            resetCounter={captchaReset}
+          />
 
           {serverError ? (
             <p role="alert" className="text-[14px] leading-5 text-danger">

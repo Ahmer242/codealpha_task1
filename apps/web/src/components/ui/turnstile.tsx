@@ -1,13 +1,14 @@
 "use client";
 
 import Script from "next/script";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 
 interface TurnstileApi {
   render: (
     container: HTMLElement,
     options: {
       sitekey: string;
+      action?: string;
       callback: (token: string) => void;
       "expired-callback"?: () => void;
       "error-callback"?: () => void;
@@ -23,16 +24,49 @@ declare global {
   }
 }
 
+const turnstileReadyListeners = new Set<() => void>();
+
+function subscribeTurnstileReady(callback: () => void): () => void {
+  turnstileReadyListeners.add(callback);
+  return () => {
+    turnstileReadyListeners.delete(callback);
+  };
+}
+
+function notifyTurnstileReady(): void {
+  for (const listener of turnstileReadyListeners) {
+    listener();
+  }
+}
+
+function getTurnstileReadySnapshot(): boolean {
+  return typeof window !== "undefined" && Boolean(window.turnstile);
+}
+
+function getServerTurnstileReadySnapshot(): boolean {
+  return false;
+}
+
 export interface TurnstileFieldProps {
+  action?: string;
   onTokenChange: (token: string | undefined) => void;
   resetCounter?: number;
 }
 
-export function TurnstileField({ onTokenChange, resetCounter = 0 }: TurnstileFieldProps) {
+export function TurnstileField({ action, onTokenChange, resetCounter = 0 }: TurnstileFieldProps) {
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
-  const [scriptLoaded, setScriptLoaded] = useState(false);
+  const onTokenChangeRef = useRef(onTokenChange);
+  const scriptLoaded = useSyncExternalStore(
+    subscribeTurnstileReady,
+    getTurnstileReadySnapshot,
+    getServerTurnstileReadySnapshot,
+  );
+
+  useEffect(() => {
+    onTokenChangeRef.current = onTokenChange;
+  }, [onTokenChange]);
 
   useEffect(() => {
     if (!siteKey || !scriptLoaded || !containerRef.current || !window.turnstile) {
@@ -46,14 +80,15 @@ export function TurnstileField({ onTokenChange, resetCounter = 0 }: TurnstileFie
 
     widgetIdRef.current = window.turnstile.render(containerRef.current, {
       sitekey: siteKey,
+      ...(action ? { action } : {}),
       callback: (token) => {
-        onTokenChange(token);
+        onTokenChangeRef.current(token);
       },
       "expired-callback": () => {
-        onTokenChange(undefined);
+        onTokenChangeRef.current(undefined);
       },
       "error-callback": () => {
-        onTokenChange(undefined);
+        onTokenChangeRef.current(undefined);
       },
     });
 
@@ -63,14 +98,14 @@ export function TurnstileField({ onTokenChange, resetCounter = 0 }: TurnstileFie
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey, scriptLoaded, onTokenChange]);
+  }, [siteKey, action, scriptLoaded]);
 
   useEffect(() => {
     if (resetCounter > 0 && widgetIdRef.current && window.turnstile) {
       window.turnstile.reset(widgetIdRef.current);
-      onTokenChange(undefined);
+      onTokenChangeRef.current(undefined);
     }
-  }, [resetCounter, onTokenChange]);
+  }, [resetCounter]);
 
   if (!siteKey) {
     return null;
@@ -81,9 +116,7 @@ export function TurnstileField({ onTokenChange, resetCounter = 0 }: TurnstileFie
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         strategy="afterInteractive"
-        onLoad={() => {
-          setScriptLoaded(true);
-        }}
+        onLoad={notifyTurnstileReady}
       />
       <div ref={containerRef} />
     </div>

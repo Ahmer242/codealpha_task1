@@ -20,6 +20,8 @@ export default function ForgotPasswordPage() {
   const [captchaToken, setCaptchaToken] = useState<string | undefined>(undefined);
   const [captchaReset, setCaptchaReset] = useState(0);
   const [sent, setSent] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const turnstileConfigured = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim());
 
   const {
     register,
@@ -30,6 +32,11 @@ export default function ForgotPasswordPage() {
   });
 
   async function onSubmit(values: ForgotValues) {
+    if (turnstileConfigured && !captchaToken) {
+      setServerError("Please complete the verification check.");
+      return;
+    }
+    setServerError(null);
     const supabase = getBrowserSupabaseClient();
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ?? window.location.origin;
 
@@ -75,7 +82,16 @@ export default function ForgotPasswordPage() {
               error={errors.email?.message}
               {...register("email")}
             />
-            <TurnstileField onTokenChange={setCaptchaToken} resetCounter={captchaReset} />
+            <TurnstileField
+              action="forgot_password"
+              onTokenChange={setCaptchaToken}
+              resetCounter={captchaReset}
+            />
+            {serverError ? (
+              <p role="alert" className="text-[14px] leading-5 text-danger">
+                {serverError}
+              </p>
+            ) : null}
             <Button type="submit" loading={isSubmitting} className="w-full">
               Send reset link
             </Button>

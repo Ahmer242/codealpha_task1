@@ -7,6 +7,7 @@ import { AppProviders } from "./providers";
 import { ThemeToggle } from "./theme-toggle";
 import { Avatar } from "./ui/avatar";
 import { TextField } from "./ui/field";
+import { TurnstileField } from "./ui/turnstile";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn() }),
@@ -75,5 +76,45 @@ describe("Phase 3 UI components", () => {
     fireEvent.click(toggleToLight);
     expect(document.documentElement.classList.contains("light")).toBe(true);
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+  });
+
+  it("renders TurnstileField explicitly when site key is configured and resets cleanly", () => {
+    const prevKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+    const prevTurnstile = window.turnstile;
+    const renderMock = vi
+      .fn()
+      .mockImplementation((_el, opts: { callback: (t: string) => void }) => {
+        opts.callback("test-turnstile-token");
+        return "widget-1";
+      });
+    const resetMock = vi.fn();
+    const removeMock = vi.fn();
+    const onTokenChange = vi.fn();
+
+    try {
+      process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "0x4AAAAAAHLXGXilgXH1RzK2";
+      window.turnstile = { render: renderMock, reset: resetMock, remove: removeMock };
+
+      const { rerender, unmount } = render(
+        <TurnstileField action="login" onTokenChange={onTokenChange} resetCounter={0} />,
+      );
+
+      expect(renderMock).toHaveBeenCalledTimes(1);
+      expect(renderMock.mock.calls[0]?.[1]).toMatchObject({
+        sitekey: "0x4AAAAAAHLXGXilgXH1RzK2",
+        action: "login",
+      });
+      expect(onTokenChange).toHaveBeenCalledWith("test-turnstile-token");
+
+      rerender(<TurnstileField action="login" onTokenChange={onTokenChange} resetCounter={1} />);
+      expect(resetMock).toHaveBeenCalledWith("widget-1");
+      expect(onTokenChange).toHaveBeenLastCalledWith(undefined);
+
+      unmount();
+      expect(removeMock).toHaveBeenCalledWith("widget-1");
+    } finally {
+      process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = prevKey;
+      window.turnstile = prevTurnstile;
+    }
   });
 });

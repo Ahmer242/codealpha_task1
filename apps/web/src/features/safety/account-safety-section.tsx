@@ -98,6 +98,7 @@ export function AccountSafetySection({ profile }: { profile: OwnProfileDto }) {
       setPassword("");
       setStep("confirm");
     } catch {
+      setResetTurnstile((c) => c + 1);
       setError("Couldn't verify your password. Please try again.");
     } finally {
       setBusy(false);
@@ -218,7 +219,11 @@ export function AccountSafetySection({ profile }: { profile: OwnProfileDto }) {
                 setPassword(e.target.value);
               }}
             />
-            <TurnstileField onTokenChange={setTurnstileToken} resetCounter={resetTurnstile} />
+            <TurnstileField
+              action="reauth_delete"
+              onTokenChange={setTurnstileToken}
+              resetCounter={resetTurnstile}
+            />
             {error ? (
               <p role="alert" className="text-[14px] leading-5 text-danger">
                 {error}
