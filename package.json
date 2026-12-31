@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "pnpm -r --parallel dev",
     "build": "pnpm --filter @circle/shared build && pnpm --filter @circle/api --filter @circle/web build",
-    "lint": "pnpm -r lint",
+    "lint": "pnpm --filter @circle/shared build && pnpm -r lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "pnpm --filter @circle/shared build && pnpm -r typecheck",
