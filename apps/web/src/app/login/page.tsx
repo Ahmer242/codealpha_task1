@@ -10,7 +10,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { TurnstileField } from "@/components/ui/turnstile";
-import { apiRequest } from "@/lib/api-client";
+import { ApiClientError, apiRequest } from "@/lib/api-client";
 import { getBrowserSupabaseClient } from "@/lib/supabase/client";
 import type { OwnProfileDto } from "@circle/shared";
 
@@ -60,8 +60,18 @@ export default function LoginPage() {
       const me = await apiRequest<OwnProfileDto | null>("/me");
       router.replace(me ? "/home" : "/onboarding");
       router.refresh();
-    } catch {
+    } catch (err) {
       setCaptchaReset((c) => c + 1);
+      if (err instanceof ApiClientError) {
+        if (err.code === "OFFLINE") {
+          setServerError(
+            "Could not reach the API server. Make sure the API is running and try again.",
+          );
+          return;
+        }
+        setServerError(err.message);
+        return;
+      }
       setServerError("Unable to sign in right now. Please try again.");
     }
   }
